@@ -4,9 +4,6 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 
-use winreg::enums::HKEY_CURRENT_USER;
-use winreg::RegKey;
-
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const DETACHED_PROCESS: u32 = 0x0000_0008;
 
@@ -17,7 +14,11 @@ const SHUTDOWN_POLL: Duration = Duration::from_millis(200);
 const SHUTDOWN_BUDGET: Duration = Duration::from_secs(6);
 const KILL_BUDGET: Duration = Duration::from_secs(4);
 
-/// Ask Steam to quit, then force-kill anything left and wait until it's gone.
+const OTHER_SESSION: &str = "Steam is open in another Windows user account on this PC. Quit Steam there, or sign that user out, then try again.";
+const ELEVATED: &str = "Steam is running as administrator, so Roster cannot close it. Quit Steam yourself, or run Roster as administrator, then try again.";
+const STILL_RUNNING: &str = "Steam did not close. Quit it yourself, then try again.";
+
+/// Ask Steam to quit, then force-kill anything left in this Windows session.
 /// Returning while steamwebhelper is still alive is what leaves sign-in stuck
 /// on "Loading user data".
 pub fn stop() -> Result<(), String> {
@@ -30,16 +31,42 @@ pub fn stop() -> Result<(), String> {
         return Ok(());
     }
 
-    kill_tracked_pid();
-    kill_by_name();
+    block_if_unstoppable()?;
+    kill_our_steam();
     if wait_until_stopped(KILL_BUDGET) {
         return Ok(());
     }
 
-    // One more pass for stubborn helpers, then proceed — relaunch still waits.
-    kill_by_name();
-    let _ = wait_until_stopped(Duration::from_secs(2));
-    Ok(())
+    kill_our_steam();
+    if wait_until_stopped(Duration::from_secs(2)) {
+        return Ok(());
+    }
+    block_if_unstoppable()?;
+    Err(STILL_RUNNING.to_string())
+}
+
+/// Another Windows user's Steam, or an elevated Steam we cannot kill.
+fn block_if_unstoppable() -> Result<(), String> {
+    let Some(presence) = super::access::presence() else {
+        return Ok(());
+    };
+    match presence {
+        super::access::Presence::OnlyOtherSession => Err(OTHER_SESSION.to_string()),
+        super::access::Presence::Ours { elevated: true } if !super::access::we_are_elevated() => {
+            Err(ELEVATED.to_string())
+        }
+        super::access::Presence::Clear | super::access::Presence::Ours { .. } => Ok(()),
+    }
+}
+
+fn kill_our_steam() {
+    let Some(pids) = super::access::our_steam_pids() else {
+        kill_by_name();
+        return;
+    };
+    for pid in pids {
+        let _ = taskkill(&["/F", "/PID", &pid.to_string(), "/T"]);
+    }
 }
 
 fn wait_until_stopped(budget: Duration) -> bool {
@@ -101,40 +128,6 @@ fn request_shutdown() {
         return;
     }
     let _ = silent(&exe).arg("-shutdown").spawn();
-}
-
-fn kill_tracked_pid() {
-    let Some(pid) = tracked_pid() else {
-        return;
-    };
-    if !pid_looks_like_steam(pid) {
-        return;
-    }
-    let _ = taskkill(&["/F", "/PID", &pid.to_string(), "/T"]);
-}
-
-fn tracked_pid() -> Option<u32> {
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let key = hkcu
-        .open_subkey("SOFTWARE\\Valve\\Steam\\ActiveProcess")
-        .ok()?;
-    let pid = key.get_value::<u32, _>("pid").ok()?;
-    if pid == 0 {
-        None
-    } else {
-        Some(pid)
-    }
-}
-
-fn pid_looks_like_steam(pid: u32) -> bool {
-    let Ok(output) = silent("tasklist")
-        .args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"])
-        .output()
-    else {
-        return false;
-    };
-    let text = String::from_utf8_lossy(&output.stdout).to_ascii_lowercase();
-    text.contains("steam.exe") || text.contains("steamwebhelper.exe")
 }
 
 fn kill_by_name() {

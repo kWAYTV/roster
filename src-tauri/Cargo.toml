@@ -26,6 +26,12 @@ crc32fast = "1.5"
 arboard = "3"
 winreg = "0.56"
 ureq = "3"
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Threading",
+] }
 
 [target.'cfg(windows)'.dependencies]
 tauri-plugin-single-instance = "2"

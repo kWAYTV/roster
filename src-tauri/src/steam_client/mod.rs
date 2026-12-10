@@ -1,5 +1,6 @@
 //! Steam install path, process control, and AutoLoginUser.
 
+mod access;
 mod autologin;
 mod location;
 mod process;
