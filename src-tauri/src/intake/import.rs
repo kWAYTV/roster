@@ -47,7 +47,9 @@ pub fn import_text(text: &str, without_sign_in: bool) -> Result<String, String> 
 
     let sign_prefs = SignInPrefs::merge(&prefs, &Default::default(), false);
     login::activate(&username, &outcome.steamid, &install, &sign_prefs)?;
-    login::relaunch(&install, &outcome.steamid, &sign_prefs)?;
+    if let Err(error) = login::relaunch(&install, &outcome.steamid, &sign_prefs) {
+        return Err(format!("Stored {username}. {error}"));
+    }
     crate::metadata::mark_used(&outcome.steamid);
     Ok(summary(outcome.stored, &username, &outcome.failures))
 }

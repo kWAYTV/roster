@@ -26,19 +26,21 @@ pub(crate) fn after_account_change(
         Err(error) => crate::log::append(format!("Error: {error}")),
     }
     // Refresh the roster on token failures too — so JWT expired badges update.
-    if result.is_ok() || is_token_roster_error(&result) {
+    if result.is_ok() || should_refresh_roster(&result) {
         let _ = crate::tray::rebuild(app);
         let _ = app.emit("accounts-changed", ());
     }
     result
 }
 
-fn is_token_roster_error(result: &Result<String, String>) -> bool {
+fn should_refresh_roster(result: &Result<String, String>) -> bool {
     let Err(error) = result else {
         return false;
     };
     let lower = error.to_ascii_lowercase();
-    lower.contains("expired") || lower.contains("no saved login token")
+    error.starts_with("Stored ")
+        || lower.contains("expired")
+        || lower.contains("no saved login token")
 }
 
 /// Run Steam/file work off the IPC thread so the window stays responsive.

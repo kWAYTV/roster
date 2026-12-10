@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::activate::SignInPrefs;
+use super::confirm;
 use crate::presence::downloads;
 use crate::steam_client::{launch, launch_cs2, localconfig_path, steamid3_from_steamid64};
 
@@ -11,7 +12,11 @@ use crate::steam_client::{launch, launch_cs2, localconfig_path, steamid3_from_st
 pub fn relaunch(install: &Path, steamid: &str, prefs: &SignInPrefs) -> Result<(), String> {
     // Give the previous Steam process time to release config/cache locks.
     std::thread::sleep(Duration::from_millis(900));
+    let mark = confirm::mark(install, steamid);
     launch(install, prefs.launch_steam_minimized)?;
+    if let Some(mark) = mark {
+        confirm::wait(&mark)?;
+    }
 
     if prefs.cancel_downloads_on_login {
         let Ok(steamid3) = steamid3_from_steamid64(steamid) else {
