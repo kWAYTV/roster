@@ -55,6 +55,9 @@ pub struct Preferences {
     /// App color scheme. Defaults to dark.
     #[serde(default)]
     pub theme: ThemePreference,
+    /// Steam install folder. Empty uses the registry path.
+    #[serde(default)]
+    pub steam_install_path: String,
 }
 
 impl Default for Preferences {
@@ -74,6 +77,7 @@ impl Default for Preferences {
             warn_jwt_expiry_days: default_jwt_warn_days(),
             auto_sign_in_on_cooldown: false,
             theme: ThemePreference::Dark,
+            steam_install_path: String::new(),
         }
     }
 }

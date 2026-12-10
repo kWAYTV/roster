@@ -6,8 +6,28 @@ use winreg::RegKey;
 // Base offset that separates a SteamID64 from its 32-bit account id.
 const STEAMID64_BASE: u64 = 76_561_197_960_265_728;
 
-/// Steam install directory, read from `HKCU\Software\Valve\Steam\SteamPath`.
+/// Steam install directory. A settings override wins; otherwise the registry path.
 pub fn install_dir() -> Result<PathBuf, String> {
+    let custom = crate::preferences::load().steam_install_path;
+    let custom = custom.trim();
+    if !custom.is_empty() {
+        let path = PathBuf::from(custom);
+        require_install(&path)?;
+        return Ok(path);
+    }
+    install_dir_from_registry()
+}
+
+/// The folder must contain `steam.exe`.
+pub fn require_install(path: &Path) -> Result<(), String> {
+    if path.join("steam.exe").is_file() {
+        Ok(())
+    } else {
+        Err("No steam.exe in that folder. Choose the Steam install directory.".to_string())
+    }
+}
+
+fn install_dir_from_registry() -> Result<PathBuf, String> {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let key = hkcu
         .open_subkey("SOFTWARE\\Valve\\Steam")

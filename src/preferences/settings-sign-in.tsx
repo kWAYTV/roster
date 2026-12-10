@@ -1,4 +1,7 @@
 import { useCallback } from "react";
+
+import { notify } from "@/feedback/status";
+import { pickDirectory } from "@/platform/files";
 import {
   IMPORT_WITHOUT_SIGN_IN_MODES,
   type ImportWithoutSignIn,
@@ -7,6 +10,7 @@ import {
 } from "@/preferences/preferences";
 import { SettingList } from "@/preferences/setting-list";
 import { SIGN_IN_SETTINGS } from "@/preferences/settings-fields";
+import { Button } from "@/ui/primitives/button";
 import { Input } from "@/ui/primitives/input";
 import {
   Select,
@@ -44,6 +48,22 @@ export function SettingsSignIn({
     [onPatch]
   );
 
+  const chooseSteamFolder = useCallback(() => {
+    pickDirectory("Steam install folder")
+      .then((path) => {
+        if (path) {
+          onPatch({ steam_install_path: path });
+        }
+      })
+      .catch((cause: unknown) => {
+        notify(String(cause), "error");
+      });
+  }, [onPatch]);
+
+  const clearSteamFolder = useCallback(() => {
+    onPatch({ steam_install_path: "" });
+  }, [onPatch]);
+
   const handleImportWithoutSignInChange = useCallback(
     (value: string | null) => {
       if (value === null) {
@@ -58,6 +78,27 @@ export function SettingsSignIn({
 
   return (
     <TabsContent className="mt-0 min-h-52 outline-none" value="sign-in">
+      <div className="flex items-center justify-between gap-3 border-border/80 border-b py-2.5">
+        <div className="min-w-0 flex-1">
+          <div className="font-medium text-sm leading-snug tracking-tight">
+            Steam install
+          </div>
+          <p className="mt-0.5 truncate text-pretty text-muted-foreground text-xs leading-snug">
+            {preferences.steam_install_path ||
+              "Automatic, from this Windows account"}
+          </p>
+        </div>
+        <div className="flex shrink-0 gap-1.5">
+          {preferences.steam_install_path ? (
+            <Button onClick={clearSteamFolder} size="sm" variant="ghost">
+              Auto
+            </Button>
+          ) : null}
+          <Button onClick={chooseSteamFolder} size="sm" variant="outline">
+            Change
+          </Button>
+        </div>
+      </div>
       <SettingList
         items={SIGN_IN_SETTINGS}
         onChange={onChange}

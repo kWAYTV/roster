@@ -26,6 +26,19 @@ export async function saveTextFile(options: {
   return true;
 }
 
+/** Native folder picker. Returns null if cancelled. */
+export async function pickDirectory(title: string): Promise<string | null> {
+  const path = await open({
+    directory: true,
+    multiple: false,
+    title,
+  });
+  if (typeof path !== "string" || path.length === 0) {
+    return null;
+  }
+  return path;
+}
+
 /** Native open picker, then read UTF-8 text. Returns null if cancelled. */
 export async function openTextFile(options: {
   filters: FileFilter[];
