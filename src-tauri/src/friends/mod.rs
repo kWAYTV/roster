@@ -1,12 +1,13 @@
 //! Empty an account's friends list: friends and pending requests both ways.
 //! Blocked and ignored players stay as they are.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use crate::steam_cm::{emsg, wire, wire::Msg, CmError, Session};
+use crate::steam_cm::{emsg, wire, wire::Msg, Session};
 
-const LIST_WAIT: Duration = Duration::from_secs(10);
-const CONFIRM_WAIT: Duration = Duration::from_secs(4);
+/// Steam does not push the friends list to this kind of session, so ask for it.
+const GET_FRIENDS_LIST: &str = "FriendsList.GetFriendsList#1";
+const SETTLE: Duration = Duration::from_secs(2);
 const PACE: Duration = Duration::from_millis(120);
 const INDIVIDUAL: u64 = 1;
 const REQUEST_RECIPIENT: u64 = 2;
@@ -22,50 +23,47 @@ pub struct Removed {
 
 /// Remove everyone on the signed-in account's friends list.
 pub fn clear(session: &mut Session) -> Result<Removed, String> {
-    let full = session
-        .wait_message(emsg::FRIENDS_LIST, Instant::now() + LIST_WAIT, |body| {
-            !is_incremental(body)
-        })?
-        .ok_or_else(|| String::from("Steam did not send the friends list."))?;
-    let targets: Vec<u64> = entries(&full)
-        .filter(|(id, relationship)| is_person(*id) && removable(*relationship))
-        .map(|(id, _)| id)
-        .collect();
-
+    let targets = removable_ids(&friends_list(session)?);
     for id in &targets {
         let body = Msg::new().fixed64(1, *id).into_bytes();
         session.send_message(emsg::REMOVE_FRIEND, &body)?;
         std::thread::sleep(PACE);
     }
+    if targets.is_empty() {
+        return Ok(Removed {
+            removed: 0,
+            total: 0,
+        });
+    }
 
-    let removed = confirmations(session, &targets)?;
+    // Count from a fresh list rather than trusting that each send landed.
+    std::thread::sleep(SETTLE);
+    let left = removable_ids(&friends_list(session)?);
+    let removed = targets.iter().filter(|id| !left.contains(id)).count();
     Ok(Removed {
         removed,
         total: targets.len(),
     })
 }
 
-/// Steam answers each removal with an incremental list update that drops
-/// the relationship to none. Count those.
-fn confirmations(session: &mut Session, targets: &[u64]) -> Result<usize, CmError> {
-    let mut pending: Vec<u64> = targets.to_vec();
-    let deadline = Instant::now() + CONFIRM_WAIT;
-    while !pending.is_empty() {
-        let Some(update) = session.wait_message(emsg::FRIENDS_LIST, deadline, is_incremental)?
-        else {
-            break;
-        };
-        for (id, relationship) in entries(&update) {
-            if relationship == NONE {
-                pending.retain(|target| *target != id);
-            }
-        }
+/// The list as a `CMsgClientFriendsList` body.
+fn friends_list(session: &mut Session) -> Result<Vec<u8>, String> {
+    let (result, reply) = session.call(GET_FRIENDS_LIST, &[])?;
+    if result != 1 {
+        return Err(format!(
+            "Steam would not send the friends list (code {result})."
+        ));
     }
-    Ok(targets.len() - pending.len())
+    Ok(wire::bytes_at(&reply, 1)
+        .map(<[u8]>::to_vec)
+        .unwrap_or_default())
 }
 
-fn is_incremental(body: &[u8]) -> bool {
-    wire::int_at(body, 1) == Some(1)
+fn removable_ids(list: &[u8]) -> Vec<u64> {
+    entries(list)
+        .filter(|(id, relationship)| is_person(*id) && removable(*relationship))
+        .map(|(id, _)| id)
+        .collect()
 }
 
 fn entries(body: &[u8]) -> impl Iterator<Item = (u64, u64)> + '_ {
@@ -105,21 +103,6 @@ mod tests {
             .nested(2, friend(PERSON + 3, 1))
             .nested(2, friend(GROUP, FRIEND))
             .into_bytes();
-        let picked: Vec<u64> = entries(&body)
-            .filter(|(id, relationship)| is_person(*id) && removable(*relationship))
-            .map(|(id, _)| id)
-            .collect();
-        assert_eq!(picked, vec![PERSON, PERSON + 1, PERSON + 2]);
-        assert!(!is_incremental(&body));
-    }
-
-    #[test]
-    fn reads_an_update() {
-        let body = Msg::new()
-            .flag(1, true)
-            .nested(2, friend(PERSON, NONE))
-            .into_bytes();
-        assert!(is_incremental(&body));
-        assert_eq!(entries(&body).collect::<Vec<_>>(), vec![(PERSON, NONE)]);
+        assert_eq!(removable_ids(&body), vec![PERSON, PERSON + 1, PERSON + 2]);
     }
 }

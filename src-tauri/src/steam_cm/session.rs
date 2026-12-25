@@ -149,21 +149,6 @@ impl Session {
         self.send_with(kind, &header, body)
     }
 
-    /// The next client message of `kind` that `accept` wants, or `None` at the
-    /// deadline. Messages Steam pushed earlier wait in the inbox.
-    pub fn wait_message(
-        &mut self,
-        kind: u32,
-        deadline: Instant,
-        mut accept: impl FnMut(&[u8]) -> bool,
-    ) -> Result<Option<Vec<u8>>, CmError> {
-        Ok(self
-            .wait_for(deadline, |packet| {
-                packet.emsg == kind && accept(&packet.body)
-            })?
-            .map(|packet| packet.body))
-    }
-
     pub fn gc_send(&mut self, app: u32, kind: u32, body: &[u8]) -> Result<(), CmError> {
         let envelope = frame::gc_envelope(app, kind, body);
         let header = Header {
