@@ -12,7 +12,11 @@ const SUFFIX: &str = ".vcfg";
 
 pub fn remote_dir(install: &Path, steamid: &str) -> Result<PathBuf, String> {
     let id3 = crate::steam_client::steamid3_from_steamid64(steamid)?;
-    Ok(install.join("userdata").join(id3).join("730").join("remote"))
+    Ok(install
+        .join("userdata")
+        .join(id3)
+        .join("730")
+        .join("remote"))
 }
 
 /// Whether this account has CS2 settings saved on this PC.
@@ -27,8 +31,8 @@ pub fn has_settings(install: &Path, steamid: &str) -> bool {
 
 /// `(cloud file name, contents)` for every settings file in `dir`.
 pub fn read_settings(dir: &Path) -> Result<Vec<(String, Vec<u8>)>, String> {
-    let entries =
-        fs::read_dir(dir).map_err(|_| "That account has no CS2 settings on this PC.".to_string())?;
+    let entries = fs::read_dir(dir)
+        .map_err(|_| "That account has no CS2 settings on this PC.".to_string())?;
     let files: Vec<(String, Vec<u8>)> = entries
         .filter_map(Result::ok)
         .map(|entry| entry.path())
@@ -65,7 +69,11 @@ mod tests {
         fs::write(dir.join("cs2_user_keys.vcfg"), b"b").unwrap();
         fs::write(dir.join("socache.dt"), b"c").unwrap();
 
-        let mut names: Vec<String> = read_settings(&dir).unwrap().into_iter().map(|f| f.0).collect();
+        let mut names: Vec<String> = read_settings(&dir)
+            .unwrap()
+            .into_iter()
+            .map(|f| f.0)
+            .collect();
         names.sort();
         assert_eq!(names, vec!["cs2_user_convars.vcfg", "cs2_user_keys.vcfg"]);
         fs::remove_dir_all(dir).unwrap();

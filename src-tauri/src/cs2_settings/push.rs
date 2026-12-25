@@ -24,9 +24,13 @@ static LATEST: AtomicU64 = AtomicU64::new(0);
 /// Steam to be signed in to `target`, and never writes to another account.
 pub fn copy_settings(source: &str, target: &str, wait: Duration) -> Result<String, String> {
     let install = crate::steam_client::install_dir()?;
-    let cs2 = crate::steam_client::cs2_dir(&install)
-        .ok_or("Install CS2 on this PC to copy settings.")?;
-    let dll = cs2.join("game").join("bin").join("win64").join("steam_api64.dll");
+    let cs2 =
+        crate::steam_client::cs2_dir(&install).ok_or("Install CS2 on this PC to copy settings.")?;
+    let dll = cs2
+        .join("game")
+        .join("bin")
+        .join("win64")
+        .join("steam_api64.dll");
     if !dll.is_file() {
         return Err("CS2's Steam library is missing. Verify CS2's files in Steam.".into());
     }
@@ -91,7 +95,11 @@ fn parse_result(line: &str) -> Result<String, String> {
     if let Some(message) = line.strip_prefix("err ") {
         return Err(message.to_string());
     }
-    let parts: Vec<&str> = line.strip_prefix("ok ").unwrap_or_default().split(' ').collect();
+    let parts: Vec<&str> = line
+        .strip_prefix("ok ")
+        .unwrap_or_default()
+        .split(' ')
+        .collect();
     let [written, total, cloud] = parts.as_slice() else {
         return Err("The settings copy stopped without a result.".into());
     };
@@ -115,7 +123,9 @@ mod tests {
     fn reads_helper_lines() {
         assert_eq!(parse_result("ok 2 2 1").unwrap(), "CS2 settings copied");
         assert!(parse_result("ok 1 2 1").unwrap().contains("1 of 2"));
-        assert!(parse_result("ok 2 2 0").unwrap().contains("Steam Cloud is off"));
+        assert!(parse_result("ok 2 2 0")
+            .unwrap()
+            .contains("Steam Cloud is off"));
         assert_eq!(parse_result("err nope").unwrap_err(), "nope");
         assert!(parse_result("").is_err());
     }

@@ -15,7 +15,10 @@ pub fn library_roots(install: &Path) -> Vec<PathBuf> {
     }
     let mut seen = Vec::<String>::new();
     roots.retain(|root| {
-        let key = root.to_string_lossy().to_ascii_lowercase().replace('/', "\\");
+        let key = root
+            .to_string_lossy()
+            .to_ascii_lowercase()
+            .replace('/', "\\");
         let key = key.trim_end_matches('\\').to_string();
         if seen.contains(&key) {
             return false;

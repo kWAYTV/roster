@@ -206,7 +206,11 @@ mod tests {
     }
 
     fn message(kind: u32, body: Vec<u8>) -> GcMessage {
-        GcMessage { app: 730, kind, body }
+        GcMessage {
+            app: 730,
+            kind,
+            body,
+        }
     }
 
     #[test]

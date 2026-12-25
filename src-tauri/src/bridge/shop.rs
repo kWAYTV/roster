@@ -62,7 +62,9 @@ pub async fn buy_accounts(
 ) -> Result<String, String> {
     run_blocking(move || {
         if !(1..=MAX_QUANTITY).contains(&quantity) {
-            return Err(format!("Buy between 1 and {MAX_QUANTITY} accounts at a time."));
+            return Err(format!(
+                "Buy between 1 and {MAX_QUANTITY} accounts at a time."
+            ));
         }
         let key = shop::saved_key().ok_or("Add your nfa.pub API key first.")?;
         let order = shop::buy(&key, &kind, quantity, &order_key)?;
@@ -73,7 +75,10 @@ pub async fn buy_accounts(
             euros(order.charged_cents)
         ));
         if order.accounts.is_empty() {
-            return Err(format!("nfa.pub delivered no accounts (order {}).", order.id));
+            return Err(format!(
+                "nfa.pub delivered no accounts (order {}).",
+                order.id
+            ));
         }
         // Keep a copy on disk first, so a failed import never loses a paid account.
         let receipt = save_receipt(&order.id, &order.accounts);
@@ -83,7 +88,10 @@ pub async fn buy_accounts(
             crate::intake::import_text(&order.accounts.join("\n"), true),
         );
         match imported {
-            Ok(_) if count == 1 => Ok(format!("Bought 1 account for {}", euros(order.charged_cents))),
+            Ok(_) if count == 1 => Ok(format!(
+                "Bought 1 account for {}",
+                euros(order.charged_cents)
+            )),
             Ok(_) => Ok(format!(
                 "Bought {count} accounts for {}",
                 euros(order.charged_cents)
@@ -107,7 +115,10 @@ fn save_receipt(order: &str, lines: &[String]) -> std::io::Result<std::path::Pat
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
         .collect();
-    let path = dir.join(format!("{}.txt", if name.is_empty() { "order" } else { &name }));
+    let path = dir.join(format!(
+        "{}.txt",
+        if name.is_empty() { "order" } else { &name }
+    ));
     std::fs::write(&path, lines.join("\n"))?;
     Ok(path)
 }

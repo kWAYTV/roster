@@ -15,8 +15,8 @@ mod forget;
 #[cfg(windows)]
 mod hotkey;
 mod intake;
-mod log;
 mod loadout;
+mod log;
 mod login;
 mod metadata;
 mod preferences;

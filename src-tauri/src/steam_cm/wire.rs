@@ -177,7 +177,11 @@ mod tests {
 
     #[test]
     fn collects_repeated_fields() {
-        let buf = Msg::new().text(2, "a").varint(1, 1).text(2, "b").into_bytes();
+        let buf = Msg::new()
+            .text(2, "a")
+            .varint(1, 1)
+            .text(2, "b")
+            .into_bytes();
         let all: Vec<&[u8]> = all_bytes(&buf, 2).collect();
         assert_eq!(all, vec![&b"a"[..], &b"b"[..]]);
     }

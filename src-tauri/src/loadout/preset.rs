@@ -118,7 +118,11 @@ impl Loadout {
                         ));
                     }
                     if seen.contains(def) {
-                        return Err(format!("{} is picked twice for {}.", weapon.name, side.label()));
+                        return Err(format!(
+                            "{} is picked twice for {}.",
+                            weapon.name,
+                            side.label()
+                        ));
                     }
                     seen.push(*def);
                 }

@@ -119,7 +119,10 @@ impl Session {
         for app in apps {
             body = body.nested(1, Msg::new().fixed64(2, u64::from(*app)));
         }
-        self.send(emsg::GAMES_PLAYED, body.varint(2, OS_WINDOWS_11).into_bytes())
+        self.send(
+            emsg::GAMES_PLAYED,
+            body.varint(2, OS_WINDOWS_11).into_bytes(),
+        )
     }
 
     /// Call a unified service method, such as `PublishedFile.Unsubscribe#1`.
@@ -207,7 +210,9 @@ impl Session {
                 return Ok(None);
             }
             self.beat_if_due()?;
-            let slice = (deadline - now).min(POLL_SLICE).max(Duration::from_millis(1));
+            let slice = (deadline - now)
+                .min(POLL_SLICE)
+                .max(Duration::from_millis(1));
             for packet in self.read_frame(slice)? {
                 self.observe(&packet)?;
                 if matches(&packet) {

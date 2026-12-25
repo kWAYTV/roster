@@ -124,4 +124,3 @@ mod tests {
         assert!(differences(&equipped, &wanted).is_empty());
     }
 }
-

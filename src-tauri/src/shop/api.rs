@@ -174,7 +174,10 @@ mod tests {
     #[test]
     fn explains_known_errors() {
         let body = json!({"ok": false, "code": "E1401", "error": "Insufficient balance."});
-        assert_eq!(describe_error(402, None, &body), "Not enough nfa.pub balance.");
+        assert_eq!(
+            describe_error(402, None, &body),
+            "Not enough nfa.pub balance."
+        );
         let body = json!({"ok": false, "code": "E1501", "error": "Out of stock."});
         assert_eq!(describe_error(409, Some("E1501"), &body), "Out of stock.");
         assert!(describe_error(429, None, &json!(null)).contains("rate limiting"));

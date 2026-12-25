@@ -33,7 +33,10 @@ pub fn clear(steamid: &str, refresh_token: &str) -> Result<Cleared, String> {
             .varint(3, CS2_APP)
             .flag(4, true)
             .into_bytes();
-        if matches!(session.call("PublishedFile.Unsubscribe#1", &request), Ok((OK, _))) {
+        if matches!(
+            session.call("PublishedFile.Unsubscribe#1", &request),
+            Ok((OK, _))
+        ) {
             removed += 1;
         }
     }
@@ -93,4 +96,3 @@ mod tests {
         assert!(page_ids(&[]).is_empty());
     }
 }
-

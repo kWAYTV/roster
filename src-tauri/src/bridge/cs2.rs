@@ -52,19 +52,24 @@ pub async fn apply_loadout(app: AppHandle, steamids: Vec<String>) -> Result<Stri
 pub async fn clear_workshop(app: AppHandle, steamids: Vec<String>) -> Result<String, String> {
     run_blocking(move || {
         let mut removed = 0;
-        let summary = each_account(&app, &steamids, ("Workshop", "Workshop cleared"), |account| {
-            let token = token_for(account)?;
-            let cleared = crate::workshop::clear(&account.steamid, &token)?;
-            removed += cleared.removed;
-            if cleared.removed < cleared.total {
-                return Err(format!(
-                    "{} of {} Workshop items stayed",
-                    cleared.total - cleared.removed,
-                    cleared.total
-                ));
-            }
-            Ok(())
-        })?;
+        let summary = each_account(
+            &app,
+            &steamids,
+            ("Workshop", "Workshop cleared"),
+            |account| {
+                let token = token_for(account)?;
+                let cleared = crate::workshop::clear(&account.steamid, &token)?;
+                removed += cleared.removed;
+                if cleared.removed < cleared.total {
+                    return Err(format!(
+                        "{} of {} Workshop items stayed",
+                        cleared.total - cleared.removed,
+                        cleared.total
+                    ));
+                }
+                Ok(())
+            },
+        )?;
         Ok(match (steamids.len(), removed) {
             (1, 0) => "No Workshop subscriptions to clear".to_string(),
             (1, 1) => "Removed 1 Workshop subscription".to_string(),
@@ -95,8 +100,7 @@ pub(crate) fn copy_settings_after_sign_in(app: &AppHandle, steamid: &str) {
     let app = app.clone();
     let target = steamid.to_string();
     std::thread::spawn(move || {
-        let result =
-            cs2_settings::copy_settings(&source, &target, COPY_AFTER_SIGN_IN_WAIT);
+        let result = cs2_settings::copy_settings(&source, &target, COPY_AFTER_SIGN_IN_WAIT);
         log(&result);
         match result {
             Ok(message) => {

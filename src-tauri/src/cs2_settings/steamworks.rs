@@ -44,7 +44,11 @@ impl Steamworks {
         let wide: Vec<u16> = dll.as_os_str().encode_wide().chain(Some(0)).collect();
         // SAFETY: `wide` is a NUL-terminated path; the full path pins which DLL loads.
         let module = unsafe {
-            LoadLibraryExW(wide.as_ptr(), std::ptr::null_mut(), LOAD_WITH_ALTERED_SEARCH_PATH)
+            LoadLibraryExW(
+                wide.as_ptr(),
+                std::ptr::null_mut(),
+                LOAD_WITH_ALTERED_SEARCH_PATH,
+            )
         };
         if module.is_null() {
             return Err("Could not load CS2's Steam library.".into());
@@ -58,9 +62,15 @@ impl Steamworks {
                 user: symbol(module, c"SteamAPI_SteamUser_v023")?,
                 steam_id: symbol(module, c"SteamAPI_ISteamUser_GetSteamID")?,
                 write: symbol(module, c"SteamAPI_ISteamRemoteStorage_FileWrite")?,
-                account_cloud: symbol(module, c"SteamAPI_ISteamRemoteStorage_IsCloudEnabledForAccount")?,
+                account_cloud: symbol(
+                    module,
+                    c"SteamAPI_ISteamRemoteStorage_IsCloudEnabledForAccount",
+                )?,
                 app_cloud: symbol(module, c"SteamAPI_ISteamRemoteStorage_IsCloudEnabledForApp")?,
-                set_app_cloud: symbol(module, c"SteamAPI_ISteamRemoteStorage_SetCloudEnabledForApp")?,
+                set_app_cloud: symbol(
+                    module,
+                    c"SteamAPI_ISteamRemoteStorage_SetCloudEnabledForApp",
+                )?,
             })
         }
     }
