@@ -3,8 +3,7 @@ import { useCallback, useState } from "react";
 import { ImportSignInAsk } from "@/intake/import-sign-in-ask";
 import { useImport } from "@/intake/use-intake";
 import type { ImportWithoutSignIn } from "@/preferences/preferences";
-import { ClipboardPasteIcon } from "@/ui/icons/clipboard-paste";
-import { IconAction } from "@/ui/widgets/icon-action";
+import { Button } from "@/ui/primitives/button";
 
 import {
   dismissClipboardToken,
@@ -70,17 +69,15 @@ export function ClipboardImportButton({
   return (
     <>
       {token ? (
-        <IconAction
+        <Button
           disabled={busy}
-          icon={<ClipboardPasteIcon />}
-          iconSize={14}
-          label="Import the token on the clipboard"
           onClick={handleClick}
           size="sm"
+          title="Import the token you copied"
           variant="secondary"
         >
           Import copied
-        </IconAction>
+        </Button>
       ) : null}
       <ImportSignInAsk
         onCancel={cancelAsk}

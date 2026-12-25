@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 
 import type { Preferences } from "@/preferences/preferences";
+import { PageRow } from "@/ui/page-view";
 import {
   Select,
   SelectContent,
@@ -9,7 +10,7 @@ import {
   SelectValue,
 } from "@/ui/primitives/select";
 
-import { sourceLabel, useCs2Menu } from "./cs2-menu";
+import { sourceLabel, useCs2Sources } from "./cs2-sources";
 
 const FIELD_ID = "cs2-settings-from";
 const OFF = "off";
@@ -21,12 +22,12 @@ interface Cs2SettingsSourceProps {
 
 /// Settings row: whose CS2 settings every sign-in copies, or none.
 export function Cs2SettingsSource({ value, onPatch }: Cs2SettingsSourceProps) {
-  const cs2 = useCs2Menu();
+  const cs2 = useCs2Sources();
   const sources = cs2?.sources ?? [];
   const streamer = cs2?.streamer ?? false;
 
   const labels = useMemo(() => {
-    const map: Record<string, string> = { [OFF]: "Off" };
+    const map: Record<string, string> = { [OFF]: "No one" };
     for (const source of sources) {
       map[source.account.steamid] = sourceLabel(source, streamer);
     }
@@ -50,20 +51,17 @@ export function Cs2SettingsSource({ value, onPatch }: Cs2SettingsSourceProps) {
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 border-border/80 border-t py-2.5">
-      <label
-        className="min-w-0 flex-1 font-medium text-sm leading-snug tracking-tight"
-        htmlFor={FIELD_ID}
-        title="Crosshair, sensitivity, viewmodel and binds, through Steam Cloud"
-      >
-        Copy CS2 settings on sign-in
-      </label>
+    <PageRow
+      htmlFor={FIELD_ID}
+      label="Copy CS2 settings from"
+      title="After each sign-in, copies crosshair, sensitivity, viewmodel and binds through Steam Cloud"
+    >
       <Select items={labels} onValueChange={handleChange} value={current}>
-        <SelectTrigger className="w-32" id={FIELD_ID} size="sm">
+        <SelectTrigger className="w-36" id={FIELD_ID} size="sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="end">
-          <SelectItem value={OFF}>Off</SelectItem>
+          <SelectItem value={OFF}>No one</SelectItem>
           {sources.map((source) => (
             <SelectItem
               key={source.account.steamid}
@@ -74,6 +72,6 @@ export function Cs2SettingsSource({ value, onPatch }: Cs2SettingsSourceProps) {
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </PageRow>
   );
 }

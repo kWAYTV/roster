@@ -19,12 +19,12 @@
 
   --danger: var(--destructive);
   --danger-soft: color-mix(in oklch, var(--destructive) 14%, transparent);
-  --warn: oklch(0.78 0.12 85);
-  --warn-soft: color-mix(in oklch, var(--warn) 14%, transparent);
-  --success: oklch(0.68 0.12 155);
 
-  --presence-ingame: oklch(0.68 0.12 155);
-  --presence-away: oklch(0.78 0.12 85);
+  --warn-soft: color-mix(in oklch, var(--warn) 14%, transparent);
+  --success: var(--good);
+
+  --presence-ingame: var(--good);
+  --presence-away: var(--warn);
 
   --control-bg: var(--background);
   --control-border: var(--input);

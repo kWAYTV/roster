@@ -1,31 +1,23 @@
 import { isCooldownActive } from "../cooldown/cooldown";
 import type { AccountView } from "../roster/account";
-import type { StatusMap } from "../status/status";
+import { needsAttention } from "../roster/row-status";
 
-export type RosterFilter =
-  | "all"
-  | "pinned"
-  | "cooldown"
-  | "expired"
-  | "expiring"
-  | "online"
-  | "offline"
-  | "tagged";
+/** "attention": the token is missing, expired or about to expire. */
+export type RosterFilter = "all" | "ready" | "cooldown" | "attention";
 
-export type RosterSort = "default" | "last_used" | "name" | "jwt" | "cooldown";
+export type RosterSort = "default" | "last_used" | "name";
 
 export function filterAccounts(
   accounts: AccountView[],
   query: string,
   filter: RosterFilter,
-  statuses: StatusMap,
   nowSeconds: number,
   warnJwtDays = 0
 ): AccountView[] {
   const needle = query.trim().toLowerCase();
   const tagNeedle = needle.startsWith("#") ? needle.slice(1) : "";
   return accounts.filter((account) => {
-    if (!matchesFilter(account, filter, statuses, nowSeconds, warnJwtDays)) {
+    if (!matchesFilter(account, filter, nowSeconds, warnJwtDays)) {
       return false;
     }
     if (!needle) {
@@ -42,8 +34,7 @@ export function filterAccounts(
 
 export function sortAccounts(
   accounts: AccountView[],
-  sort: RosterSort,
-  nowSeconds: number
+  sort: RosterSort
 ): AccountView[] {
   if (sort === "default") {
     return accounts;
@@ -59,13 +50,6 @@ export function sortAccounts(
         return b.last_used - a.last_used || nameCmp(a, b);
       case "name":
         return nameCmp(a, b);
-      case "jwt":
-        return jwtRank(a) - jwtRank(b) || nameCmp(a, b);
-      case "cooldown":
-        return (
-          cooldownRank(a, nowSeconds) - cooldownRank(b, nowSeconds) ||
-          nameCmp(a, b)
-        );
       default:
         return 0;
     }
@@ -76,64 +60,46 @@ export function sortAccounts(
 function matchesFilter(
   account: AccountView,
   filter: RosterFilter,
-  statuses: StatusMap,
   nowSeconds: number,
   warnJwtDays: number
 ): boolean {
   switch (filter) {
-    case "all":
-      return true;
-    case "pinned":
-      return account.pinned;
+    case "ready":
+      return !(
+        isCooldownActive(account.cooldown_until, nowSeconds) ||
+        needsAttention(account, nowSeconds, warnJwtDays)
+      );
     case "cooldown":
       return isCooldownActive(account.cooldown_until, nowSeconds);
-    case "expired":
-      return account.jwt_expires_in < 0;
-    case "expiring":
-      return isExpiringSoon(account.jwt_expires_in, warnJwtDays);
-    case "online": {
-      const state = statuses[account.steamid]?.state;
-      return state === "online" || state === "in-game";
-    }
-    case "offline": {
-      const state = statuses[account.steamid]?.state;
-      return !state || state === "offline";
-    }
-    case "tagged":
-      return account.tags.length > 0;
+    case "attention":
+      return needsAttention(account, nowSeconds, warnJwtDays);
     default:
       return true;
   }
-}
-
-/** Known, non-expired JWT within the warn window (falls back to 7 days). */
-function isExpiringSoon(expiresIn: number, warnJwtDays: number): boolean {
-  if (expiresIn <= 0) {
-    return false;
-  }
-  const days = warnJwtDays > 0 ? warnJwtDays : 7;
-  return expiresIn <= days * 86_400;
 }
 
 function nameCmp(a: AccountView, b: AccountView): number {
   return a.display_name.localeCompare(b.display_name);
 }
 
-/** Lower rank sorts first: unknown, soonest expiry, then expired last. */
-function jwtRank(account: AccountView): number {
-  if (account.jwt_expires_in === 0) {
-    return Number.MAX_SAFE_INTEGER - 1;
+/// How many accounts each filter would show, for hiding empty filters.
+export function filterCounts(
+  accounts: AccountView[],
+  nowSeconds: number,
+  warnJwtDays: number
+): Record<RosterFilter, number> {
+  const counts: Record<RosterFilter, number> = {
+    all: accounts.length,
+    attention: 0,
+    cooldown: 0,
+    ready: 0,
+  };
+  for (const account of accounts) {
+    for (const filter of ["ready", "cooldown", "attention"] as const) {
+      if (matchesFilter(account, filter, nowSeconds, warnJwtDays)) {
+        counts[filter] += 1;
+      }
+    }
   }
-  if (account.jwt_expires_in < 0) {
-    return Number.MAX_SAFE_INTEGER;
-  }
-  return account.jwt_expires_in;
-}
-
-/** Active cooldowns first (soonest end), then no cooldown. */
-function cooldownRank(account: AccountView, nowSeconds: number): number {
-  if (!isCooldownActive(account.cooldown_until, nowSeconds)) {
-    return Number.MAX_SAFE_INTEGER;
-  }
-  return account.cooldown_until;
+  return counts;
 }

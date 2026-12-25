@@ -39,7 +39,7 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Backdrop
       className={cn(
-        "fixed inset-0 z-[var(--z-overlay)] bg-black/60",
+        "fixed inset-0 z-[var(--z-overlay)] bg-black/70",
         motion &&
           "data-open:fade-in-0 data-closed:fade-out-0 duration-150 data-closed:animate-out data-open:animate-in",
         className
@@ -141,7 +141,7 @@ function DialogFooter({
   return (
     <div
       className={cn(
-        "-mx-4 -mb-4 flex flex-row items-center justify-end gap-2 border-border border-t px-4 py-3",
+        "flex flex-row items-center justify-end gap-2 pt-1",
         className
       )}
       data-slot="dialog-footer"

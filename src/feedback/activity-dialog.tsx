@@ -55,7 +55,7 @@ function ActivityLog() {
   }
   return (
     <div className="max-h-72 overflow-y-auto">
-      <ol className="flex flex-col font-mono text-[11px] leading-[17px]">
+      <ol className="flex flex-col gap-1.5 text-base">
         {lines.map((line, index) => (
           <li
             className={

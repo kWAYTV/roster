@@ -1,48 +1,29 @@
-import { useCallback } from "react";
-
+import { cn } from "@/ui/primitives/cn";
 import { StatusLine } from "../feedback/status-line";
-import { commands } from "../platform/invoke";
 import { useSteamRunning } from "../status/use-steam-running";
-import styles from "./shell.module.css";
 
-const GITHUB_REPO = "https://github.com/kWAYTV/roster";
-
-interface FooterProps {
-  currentVersion: string | null;
-  onOpenActivity: () => void;
-}
-
-export function Footer({ currentVersion, onOpenActivity }: FooterProps) {
+export function Footer({ onOpenActivity }: { onOpenActivity: () => void }) {
   const steamRunning = useSteamRunning();
-
-  const openGitHub = useCallback(() => {
-    commands.openExternalUrl(GITHUB_REPO).catch(() => undefined);
-  }, []);
-
   return (
-    <footer className={styles.foot} data-enter="chrome">
+    <footer className="flex h-8 shrink-0 items-center gap-3 border-t px-3 text-muted-foreground text-sm">
       <StatusLine />
-      <div className={styles.footMeta}>
+      <span className="flex shrink-0 items-center gap-1.5">
         <span
-          className={styles.steam}
-          data-running={steamRunning}
-          title={steamRunning ? "Steam is running" : "Steam is not running"}
-        >
-          <span aria-hidden="true" className={styles.steamDot} />
-          {steamRunning ? "Steam running" : "Steam closed"}
-        </span>
-        <button
-          className={styles.footLink}
-          onClick={onOpenActivity}
-          type="button"
-        >
-          Activity
-        </button>
-        <button className={styles.footLink} onClick={openGitHub} type="button">
-          GitHub
-        </button>
-        <span className={styles.version}>v{currentVersion ?? "…"}</span>
-      </div>
+          aria-hidden="true"
+          className={cn(
+            "size-1.5 rounded-full",
+            steamRunning ? "bg-good" : "bg-muted-foreground/50"
+          )}
+        />
+        {steamRunning ? "Steam open" : "Steam closed"}
+      </span>
+      <button
+        className="shrink-0 hover:text-foreground"
+        onClick={onOpenActivity}
+        type="button"
+      >
+        Activity
+      </button>
     </footer>
   );
 }

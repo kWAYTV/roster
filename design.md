@@ -1,87 +1,65 @@
 # Design — Roster
 
-Locked design system for this app. Dense desktop utility — not a landing page.
-
-## Genre
-modern-minimal (dark utility register)
-
-## Macrostructure family
-- App pages: Workbench — dense list, quiet chrome, no enrichment
+Locked design system for this app. A small desktop utility, 460×500 and not
+resizable. Every view fits that window; no Tailwind breakpoints.
 
 ## Theme
-Cursor zinc — zero-chroma solids. No cool/blue paper, no tinted shadows.
+Slate with a faint blue cast and one Steam blue. Tokens live in `src/index.css`.
 
 Dark (default):
 
-- `--color-paper`   oklch(0.21 0 0)    /* #181818 — Cursor editor bg */
-- `--color-paper-2` oklch(0.24 0 0)
-- `--color-ink`     oklch(0.93 0 0)
-- `--color-ink-2`   oklch(0.64 0 0)
-- `--color-rule`    oklch(0.31 0 0)    /* #2b2b2b */
-- `--color-accent`  oklch(0.93 0 0)   /* near-ink fill for primary actions */
-- `--color-focus`   oklch(0.78 0 0)   /* gray ring only */
+- `--background` oklch(0.185 0.008 255), `--card` 0.215, `--popover` 0.235
+- `--primary` oklch(0.64 0.16 250): the only accent, used for the main action,
+  selection checks, switches and focus rings
+- `--selected` oklch(0.29 0.05 252): selected rows and the selection bar
+- `--good` (in game, signed in), `--warn` (cooldown, token expiring),
+  `--destructive` (token missing or expired). Color only carries meaning.
 
-Light is the inverted sibling (near-white paper, charcoal ink). Same radii, same type, same CTA voice. Same hue: 0. Same chroma: 0.
-
-Surfaces are opaque tokens. No blue, indigo, or cool-slate mixes in chrome.
+Light is the same set with lighter surfaces.
 
 ## Typography
-System stacks only (Tauri CSP — no remote fonts).
-
-- Display / body: Segoe UI Variable / Segoe UI / system-ui
-- Mono: Cascadia Mono / Consolas (login names, version, codes only — never all-caps chrome)
-- Display tracking: normal to `-0.01em` on titles
-- No uppercase mono labels, no tracked wordmarks, no section kickers
-
-## Spacing
-4-point scale via existing `--spacing` / `--space-*`. Dense: row padding ~6–8px, toolbar ~40px.
+System stacks only (Tauri CSP, no remote fonts). Segoe UI Variable Text.
+Fixed scale in `@theme`: xs 11, sm 12, base 13, md 14, lg 16. Body is 13px.
+Monospace only for SteamIDs, launch options and the token format hint.
 
 ## Motion
-- `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`
-- Hover/press only; at most one quiet opacity enter (no blur, no multi-direction fly-ins)
-- Reduced-motion: opacity only ≤150ms
+- Pages slide in 150ms ease-out; dialogs fade and zoom from 95%.
+- Buttons scale to 0.97 on press. Row actions crossfade in 100ms.
+- No glows, gradients, pulsing dots or decorative icons.
 
-## Unslop polish (2026-10)
-Light pass over locked Cursor zinc. Quiet chrome, presence dots as signature, no hue gradients/glows/emoji chrome. Spacing on 4px grid; weights 400–500; micro type ≥11px.
+## Layout
+- Header 48px: search (or the title before any account exists), Import copied
+  when the clipboard has tokens, Add menu (Import accounts, Buy accounts), Settings.
+- Filter bar 36px: All, Ready, Cooldown, Needs a token (empty tabs hidden) and
+  Sort. Filter and sort live in the URL hash. While accounts are selected, the
+  selection bar takes the same 36px: count, Set up, Cooldown, More.
+- List: flat, no groups. Rows 52px: 32px avatar with presence dot, name and pin,
+  login with #tags and note, one fact on the right, chevron cue.
+  The fact is the first that applies: no token, token expired, cooldown, token
+  expiring, in game, signed in, last used.
+  On hover the fact crossfades to a filled Sign in button in the same reserved
+  slot. While selecting, the fact stays and clicks toggle selection.
+- Row input: click opens the account page; double-click or Enter signs in;
+  Ctrl/Shift-click or Space selects; right-click opens the menu.
+- Footer 28px: status line, Steam open/closed, Activity.
 
-## Density pass (2026-11)
-The window is 460×500, below every Tailwind `sm`/`md` breakpoint. Primitives use
-fixed desktop sizes (dialog 340/400/440, sheet 340, alert 320/360), never
-breakpoint-gated ones. Type scale is fixed px in `@theme`: 11 / 11.5 / 12 / 13 / 15. Body and menus are 12px.
+## Pages, not stacked dialogs
+The account page and Settings are full-window views over the list
+(`src/ui/page-view.tsx`): back button, Escape returns, scrolling body of
+`PageSection`s with `PageRow`s (label left, control right). No row borders.
+Anything they open is the only popup on screen, so dialogs never nest. Set up's
+loadout Edit closes Set up before opening the loadout editor.
 
-- Toolbar 40px: wordmark · mono count · permanent filter field (Ctrl F keycap) · icon actions
-- Rows 40px: 26px avatar (6px radius) · name + login lines · one trailing slot.
-  The slot shows quiet mono meta (cooldown drain, token state, last used) and
-  crossfades to actions (cooldown, sign in) on hover, focus or selection.
-- No bordered chips in rows. Tone carries state: warn = cooldown / expiring, danger = expired / missing.
-- Menus: 28px items, 12px, muted icons, 8px radius, hairline border.
-- Footer 26px: status line, Steam dot, Activity, GitHub, mono version. Activity opens the session log in a dialog; there is no log panel.
-- Set up (CS2 submenu and selection menu) opens a dialog of switch rows: Workshop, friends, profile, loadout. Turning on profile shows its fields under the row (blank keeps the current value); the rows scroll and the buttons stay put. Removing friends turns the run button destructive instead of opening a second dialog.
+Dialogs (Import, Buy, Set up, Loadout, Cooldown, Activity, Confirm): opaque
+popover surface, 70% black backdrop, buttons bottom right with no footer rule.
 
-## Microinteractions stance
-- Silent chrome: feedback lives in the footer status line (errors linger; click to dismiss)
-- Scale on press `0.97` for buttons
-- No glow, no glass blur stacks, no background patterns
+## Menus
+Text-only items, plain words. Single account: Sign in, Sign in invisible,
+Set up…, Cooldown, Pin, Copy (login, SteamID, token), Save token to file…,
+Open Steam profile, Remove. Several accounts get the bulk versions.
 
 ## CTA voice
-- Primary: filled near-ink (dark) / filled charcoal (light), 6px radius
-- Secondary: ghost / hairline outline
-- Icon buttons: ghost, quiet
-
-## App chrome rules
-- Toolbar: plain title + count + icon actions. No mark glow, no segmented wells.
-- Rows: avatar · two-line info · trailing meta/actions slot. No leading CTA column, no left accent stripe, no action wells, no filled button per row.
-- Badges: small, sentence case or as-data, hairline border — not UPPERCASE mono chips.
-- List: flat stack with hairline dividers OR 1px gap — no card-in-card.
-- Selection: compact "N selected" menu in the toolbar. No overlay dock.
-- No decorative grids, sheens, or multi-layer hard shadows.
-- Presence: online is a gray/white solid; in-game stays green (semantic). No blue status.
-
-## What pages MUST share
-- Dark default appearance
-- Zero-chroma zinc palette + gray focus
-- System font stacks
-- Compact row density
-
-## What pages MAY differ on
-- Dialog content structure only
+- One filled primary per view: Sign in on hover or on the account page,
+  the run button in dialogs.
+- Secondary: outline. Icon buttons and inline actions: ghost.
+- Destructive actions use the destructive variant and name what they remove.

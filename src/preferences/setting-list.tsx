@@ -17,7 +17,7 @@ export function SettingList({
   onChange,
 }: SettingListProps) {
   return (
-    <div className="flex flex-col">
+    <>
       {items.map((setting) => (
         <SettingRow
           checked={preferences[setting.key] as boolean}
@@ -26,7 +26,7 @@ export function SettingList({
           setting={setting}
         />
       ))}
-    </div>
+    </>
   );
 }
 
@@ -48,13 +48,11 @@ function SettingRow({ setting, checked, onChange }: SettingRowProps) {
 
   return (
     <label
-      className="flex cursor-pointer items-center justify-between gap-3 border-border/80 border-b py-2.5 last:border-0"
+      className="flex min-h-9 cursor-pointer items-center justify-between gap-4 text-base"
       htmlFor={id}
       title={setting.description}
     >
-      <span className="min-w-0 flex-1 font-medium text-sm leading-snug tracking-tight">
-        {setting.label}
-      </span>
+      <span className="min-w-0 flex-1">{setting.label}</span>
       <Switch checked={checked} id={id} onCheckedChange={handleChange} />
     </label>
   );

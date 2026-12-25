@@ -1,30 +1,22 @@
 import { useMemo } from "react";
 
-import { PlusIcon } from "@/ui/icons/plus";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/ui/primitives/accordion";
-import { EnterStagger } from "@/ui/widgets/enter-stagger";
-import { IconAction } from "@/ui/widgets/icon-action";
+import { Button } from "@/ui/primitives/button";
 import type { StatusMap } from "../status/status";
 import type { AccountView } from "./account";
 import { AccountRow } from "./account-row";
 import type { AccountRowActions } from "./account-row-actions";
-import { groupAccountsByTag } from "./group-accounts";
-import styles from "./roster-list.module.css";
+
+const SKELETON_ROWS = ["a", "b", "c", "d", "e", "f"] as const;
 
 interface RosterListProps {
   accounts: AccountView[];
   actions: AccountRowActions;
-  emptyHint?: string;
-  emptyTitle?: string;
-  groupByTag?: boolean;
+  /** No account matches the search or filter, though some exist. */
+  filteredOut: boolean;
   loading: boolean;
   now: number;
-  onImport?: () => void;
+  onClearFilters: () => void;
+  onImport: () => void;
   pending: string | null;
   selectedIds: Set<string>;
   statuses: StatusMap;
@@ -35,129 +27,102 @@ interface RosterListProps {
 export function RosterList({
   accounts,
   actions,
-  emptyTitle = "No accounts yet",
-  emptyHint = "Import a refresh token to get started",
+  filteredOut,
   loading,
   now,
-  streamer,
-  groupByTag = false,
-  pending,
-  statuses,
-  selectedIds,
+  onClearFilters,
   onImport,
+  pending,
+  selectedIds,
+  statuses,
+  streamer,
   warnJwtDays,
 }: RosterListProps) {
   const selection = useMemo(
     () => accounts.filter((account) => selectedIds.has(account.steamid)),
     [accounts, selectedIds]
   );
-
-  const indexById = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const [index, account] of accounts.entries()) {
-      map.set(account.steamid, index);
-    }
-    return map;
-  }, [accounts]);
-
-  const groups = useMemo(() => {
-    if (!groupByTag || streamer) {
-      return null;
-    }
-    return groupAccountsByTag(accounts);
-  }, [accounts, groupByTag, streamer]);
-
-  const renderRow = (account: AccountView) => (
-    <AccountRow
-      account={account}
-      actions={actions}
-      busy={pending === account.steamid}
-      index={indexById.get(account.steamid) ?? 0}
-      key={account.steamid}
-      now={now}
-      selected={selectedIds.has(account.steamid)}
-      selection={selection}
-      status={statuses[account.steamid]}
-      streamer={streamer}
-      warnJwtDays={warnJwtDays}
-    />
-  );
+  const selecting = selectedIds.size > 0;
 
   if (accounts.length === 0 && loading) {
-    return null;
+    return <ListSkeleton />;
   }
   if (accounts.length === 0) {
-    return (
-      <div className={styles.empty}>
-        <p className={styles.emptyTitle}>{emptyTitle}</p>
-        <p className={styles.emptyHint}>{emptyHint}</p>
-        {onImport ? (
-          <IconAction
-            className={styles.emptyAction}
-            icon={<PlusIcon />}
-            iconSize={14}
-            label="Import accounts"
-            onClick={onImport}
-            size="sm"
-          >
+    return filteredOut ? (
+      <Empty
+        action={
+          <Button onClick={onClearFilters} size="sm" variant="outline">
+            Show all accounts
+          </Button>
+        }
+        title="No accounts match"
+      />
+    ) : (
+      <Empty
+        action={
+          <Button onClick={onImport} size="sm">
             Import accounts
-          </IconAction>
-        ) : null}
-      </div>
-    );
-  }
-
-  if (groups) {
-    return (
-      <EnterStagger
-        className="contents"
-        duration={0.16}
-        once="roster"
-        selector="[data-enter='row']"
-        stagger={0.02}
-        y={4}
-      >
-        <Accordion
-          className="gap-2"
-          defaultValue={groups.map((group) => group.key)}
-          multiple
-        >
-          {groups.map((group) => (
-            <AccordionItem
-              className="border-0 not-last:border-0"
-              key={group.key}
-              value={group.key}
-            >
-              <AccordionTrigger className={styles.groupTrigger}>
-                <span className={styles.groupLabel}>
-                  <span className="truncate">{group.label}</span>
-                  <span className={styles.groupCount}>
-                    {group.accounts.length}
-                  </span>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="pb-0">
-                <div className={styles.list}>
-                  {group.accounts.map(renderRow)}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </EnterStagger>
+          </Button>
+        }
+        hint="Paste refresh tokens or a token file to add accounts."
+        title="No accounts yet"
+      />
     );
   }
 
   return (
-    <EnterStagger
-      className={styles.list}
-      duration={0.16}
-      once="roster"
-      selector="[data-enter='row']"
-      stagger={0.02}
-      y={4}
-    >
-      {accounts.map(renderRow)}
-    </EnterStagger>
+    <div className="flex flex-col gap-0.5 px-1.5 py-1.5">
+      {accounts.map((account, index) => (
+        <AccountRow
+          account={account}
+          actions={actions}
+          busy={pending === account.steamid}
+          index={index}
+          key={account.steamid}
+          now={now}
+          selected={selectedIds.has(account.steamid)}
+          selecting={selecting}
+          selection={selection}
+          status={statuses[account.steamid]}
+          streamer={streamer}
+          warnJwtDays={warnJwtDays}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Empty({
+  title,
+  hint,
+  action,
+}: {
+  action: React.ReactNode;
+  hint?: string;
+  title: string;
+}) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-2 px-8 pb-10 text-center">
+      <p className="font-medium text-md">{title}</p>
+      {hint ? <p className="text-muted-foreground text-sm">{hint}</p> : null}
+      <div className="pt-2">{action}</div>
+    </div>
+  );
+}
+
+function ListSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-0.5 px-1.5 py-1.5">
+      {SKELETON_ROWS.map((row) => (
+        <div className="flex h-[52px] items-center gap-3 pr-2 pl-2.5" key={row}>
+          <span className="size-8 rounded-md bg-secondary" />
+          <span className="flex flex-1 flex-col gap-1.5">
+            <span className="h-3 w-28 rounded bg-secondary" />
+            <span className="h-2.5 w-20 rounded bg-secondary/70" />
+          </span>
+          <span className="h-2.5 w-14 rounded bg-secondary/70" />
+        </div>
+      ))}
+    </div>
   );
 }

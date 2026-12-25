@@ -14,27 +14,27 @@ export const SIGN_IN_SETTINGS: BoolSetting[] = [
   {
     description: "Sign in as Invisible instead of Online",
     key: "always_invisible",
-    label: "Always start invisible",
+    label: "Start invisible",
   },
   {
     description: "Pause active downloads right after signing in",
     key: "cancel_downloads_on_login",
-    label: "Cancel downloads on sign-in",
+    label: "Pause downloads",
   },
   {
     description: "Start Steam in the background after sign-in",
     key: "launch_steam_minimized",
-    label: "Launch Steam minimized",
+    label: "Start Steam minimized",
   },
   {
     description: "Turn off friend online and message notifications",
     key: "mute_notifications_on_login",
-    label: "Mute notifications on sign-in",
+    label: "Mute notifications",
   },
   {
     description: "Start Counter-Strike 2 after Steam opens",
     key: "launch_cs2_on_login",
-    label: "Launch CS2 on sign-in",
+    label: "Launch CS2",
   },
 ];
 

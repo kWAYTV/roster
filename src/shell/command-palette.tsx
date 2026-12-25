@@ -32,13 +32,9 @@ interface CommandPaletteProps {
 
 const FILTERS: { id: RosterFilter; label: string }[] = [
   { id: "all", label: "All accounts" },
-  { id: "pinned", label: "Pinned" },
-  { id: "tagged", label: "Tagged" },
+  { id: "ready", label: "Ready to sign in" },
   { id: "cooldown", label: "On cooldown" },
-  { id: "expiring", label: "Expiring soon" },
-  { id: "expired", label: "Expired token" },
-  { id: "online", label: "Online" },
-  { id: "offline", label: "Offline" },
+  { id: "attention", label: "Needs a token" },
 ];
 
 export function CommandPalette({

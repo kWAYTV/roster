@@ -80,13 +80,20 @@ function loadProfile(): ProfileEdit {
 
 interface SetupDialogProps {
   onClose: () => void;
+  /** Close this dialog and open the loadout editor. */
+  onEditLoadout: () => void;
   onRun: (steamids: string[], steps: SetupSteps, signIn: boolean) => void;
   /** Accounts to set up; empty while closed. */
   steamids: string[];
 }
 
 /// The steps a fresh account usually needs, run over one sign-in per account.
-export function SetupDialog({ steamids, onClose, onRun }: SetupDialogProps) {
+export function SetupDialog({
+  steamids,
+  onClose,
+  onEditLoadout,
+  onRun,
+}: SetupDialogProps) {
   const [steps, setSteps] = useState<StepFlags>(loadSteps);
   const [profile, setProfile] = useState<ProfileEdit>(loadProfile);
   const [signIn, setSignIn] = useState(false);
@@ -108,6 +115,11 @@ export function SetupDialog({ steamids, onClose, onRun }: SetupDialogProps) {
       return next;
     });
   }, []);
+
+  const editLoadout = useCallback(() => {
+    onClose();
+    onEditLoadout();
+  }, [onClose, onEditLoadout]);
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
@@ -148,13 +160,14 @@ export function SetupDialog({ steamids, onClose, onRun }: SetupDialogProps) {
             {single ? "Set up account" : "Set up accounts"}
           </DialogTitle>
         </DialogHeader>
-        <DialogBody className="gap-0 overflow-y-auto">
+        <DialogBody className="-mx-1 gap-0 overflow-y-auto px-1">
           {STEPS.map((step) => (
-            <div className="border-border/80 border-b" key={step.key}>
+            <div key={step.key}>
               <StepRow
                 checked={steps[step.key]}
                 label={step.label}
                 onChange={toggle}
+                onEdit={step.key === "loadout" ? editLoadout : undefined}
                 step={step.key}
                 tooltip={step.tooltip}
               />
@@ -163,6 +176,7 @@ export function SetupDialog({ steamids, onClose, onRun }: SetupDialogProps) {
               ) : null}
             </div>
           ))}
+          {single ? <div className="my-2 h-px bg-border" /> : null}
           {single ? (
             <ToggleRow
               checked={signIn}
@@ -196,10 +210,12 @@ function StepRow({
   tooltip,
   checked,
   onChange,
+  onEdit,
 }: {
   checked: boolean;
   label: string;
   onChange: (key: StepKey, value: boolean) => void;
+  onEdit?: () => void;
   step: StepKey;
   tooltip: string;
 }) {
@@ -213,6 +229,7 @@ function StepRow({
       id={`setup-${step}`}
       label={label}
       onChange={handleChange}
+      onEdit={onEdit}
       tooltip={tooltip}
     />
   );
@@ -224,21 +241,26 @@ function ToggleRow({
   tooltip,
   checked,
   onChange,
+  onEdit,
 }: {
   checked: boolean;
   id: string;
   label: string;
   onChange: (value: boolean) => void;
+  onEdit?: () => void;
   tooltip?: string;
 }) {
   return (
-    <label
-      className="flex cursor-pointer items-center justify-between gap-3 py-2.5"
-      htmlFor={id}
-      title={tooltip}
-    >
-      <span className="font-medium text-sm">{label}</span>
+    <div className="flex h-10 items-center gap-3" title={tooltip}>
+      <label className="flex-1 cursor-pointer text-base" htmlFor={id}>
+        {label}
+      </label>
+      {onEdit ? (
+        <Button onClick={onEdit} size="xs" variant="ghost">
+          Edit
+        </Button>
+      ) : null}
       <Switch checked={checked} id={id} onCheckedChange={onChange} />
-    </label>
+    </div>
   );
 }

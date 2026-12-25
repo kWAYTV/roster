@@ -2,136 +2,122 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   memo,
-  type ReactNode,
   useCallback,
   useMemo,
 } from "react";
-
-import { ArrowRightIcon } from "@/ui/icons/arrow-right";
+import {
+  CheckGlyph,
+  ChevronRightGlyph,
+  PinGlyph,
+  SpinnerGlyph,
+} from "@/ui/glyphs";
 import { Button } from "@/ui/primitives/button";
 import { cn } from "@/ui/primitives/cn";
 import { ContextMenu, ContextMenuTrigger } from "@/ui/primitives/context-menu";
-import { Hint } from "@/ui/widgets/hint";
-import { IconAction } from "@/ui/widgets/icon-action";
-import { SpinningLoader } from "@/ui/widgets/spinning-loader";
-import { CooldownBadge } from "../cooldown/cooldown-badge";
-import { CooldownMenu } from "../cooldown/cooldown-menu";
-import { isExportable } from "../export/use-export";
 import type { AccountStatus } from "../status/status";
 import { StatusDot } from "../status/status-dot";
 import { type AccountView, visibleAccountName } from "./account";
+import { AccountAvatar } from "./account-avatar";
 import { AccountContextMenu } from "./account-context-menu";
-import styles from "./account-row.module.css";
 import type { AccountRowActions } from "./account-row-actions";
-import { formatJwtExpiry, jwtExpiryTooltip } from "./jwt-label";
-import { formatLastUsed } from "./last-used";
+import { type RowTone, rowStatus } from "./row-status";
 
-const AVATAR_SIZE = 26;
 const STREAMER_MASK = "•••••";
+
+const TONE: Record<RowTone, string> = {
+  danger: "text-destructive",
+  good: "text-good",
+  muted: "text-muted-foreground",
+  warn: "text-warn",
+};
 
 interface AccountRowProps {
   account: AccountView;
   actions: AccountRowActions;
   busy: boolean;
   index: number;
-  /** Clock in Unix seconds, ticked by the shell (coarse). */
+  /** Clock in Unix seconds, ticked by the shell. */
   now: number;
   selected: boolean;
-  /** Current multi-selection; used as context-menu targets when this row is in it. */
+  /** Some row is selected, so clicks toggle selection. */
+  selecting: boolean;
+  /** Current multi-selection; the context menu acts on it when this row is in it. */
   selection: AccountView[];
   status?: AccountStatus;
   streamer: boolean;
-  /** Expiry warning window in days (0 = off). */
   warnJwtDays: number;
 }
 
 function AccountRowView({
   account,
   actions,
+  busy,
   index,
   now,
-  streamer,
-  busy,
   selected,
+  selecting,
   selection,
   status,
+  streamer,
   warnJwtDays,
 }: AccountRowProps) {
-  const { onSelect, onSignIn, onOpenProfile } = actions;
+  const { onOpen, onSelect, onSignIn } = actions;
   const name = streamer ? `Account ${index + 1}` : account.display_name;
   const login = streamer ? STREAMER_MASK : visibleAccountName(account);
-  const game = status?.state === "in-game" ? status.game : "";
   const note = streamer ? "" : account.note.trim();
   const tags = streamer ? [] : account.tags;
+  const fact = rowStatus(account, status, now, warnJwtDays);
 
   const targets = useMemo(
     () => (selected && selection.length > 1 ? selection : [account]),
     [account, selected, selection]
   );
-  const exportCount = useMemo(
-    () => targets.filter(isExportable).length,
-    [targets]
-  );
 
-  const handleSelect = useCallback(
+  const handleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
-      onSelect(account, event.ctrlKey || event.metaKey);
-    },
-    [account, onSelect]
-  );
-
-  // Right-click selects the row, but keeps a multi-selection it belongs to.
-  const handleMenuOpenChange = useCallback(
-    (open: boolean) => {
-      if (open && !selected) {
-        onSelect(account, false);
+      if (event.ctrlKey || event.metaKey || event.shiftKey || selecting) {
+        onSelect(account, true);
+        return;
       }
+      onOpen(account);
     },
-    [account, onSelect, selected]
+    [account, onOpen, onSelect, selecting]
   );
 
   const handleDoubleClick = useCallback(() => {
-    onSignIn(account.steamid);
-  }, [account.steamid, onSignIn]);
+    if (!selecting) {
+      onSignIn(account.steamid);
+    }
+  }, [account.steamid, onSignIn, selecting]);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key === "Enter" && !event.altKey) {
+      if (event.key === "Enter") {
         event.preventDefault();
         onSignIn(account.steamid);
-        return;
-      }
-      if (event.key === " ") {
+      } else if (event.key === " ") {
         event.preventDefault();
-        onSelect(account, event.ctrlKey || event.metaKey);
+        onSelect(account, true);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        onOpen(account);
       }
     },
-    [account, onSelect, onSignIn]
+    [account, onOpen, onSelect, onSignIn]
   );
 
   const handleSignIn = useCallback(() => {
     onSignIn(account.steamid);
   }, [account.steamid, onSignIn]);
 
-  const handleOpenProfile = useCallback(
-    (event: MouseEvent<HTMLAnchorElement>) => {
-      event.preventDefault();
-      event.stopPropagation();
-      onOpenProfile(account.steamid);
-    },
-    [account.steamid, onOpenProfile]
-  );
-
-  const handleAvatarKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLAnchorElement>) => {
-      if (event.key !== "Enter" && event.key !== " ") {
-        return;
+  // Right-click keeps a selection the row is in; otherwise it acts on this row.
+  const handleMenuOpenChange = useCallback(
+    (open: boolean) => {
+      if (open && selecting && !selected) {
+        onSelect(account, true);
       }
-      event.preventDefault();
-      event.stopPropagation();
-      onOpenProfile(account.steamid);
     },
-    [account.steamid, onOpenProfile]
+    [account, onSelect, selected, selecting]
   );
 
   return (
@@ -140,93 +126,103 @@ function AccountRowView({
         render={
           <div
             className={cn(
-              styles.row,
-              selected && styles.selected,
-              busy && styles.busy
+              "group relative flex h-[52px] items-center gap-3 rounded-lg pr-2 pl-2.5 transition-colors duration-100",
+              selected ? "bg-selected" : "hover:bg-accent",
+              "has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-ring/60"
             )}
-            data-enter="row"
+            data-row={account.steamid}
           />
         }
       >
-        <div className={styles.avatarWrap}>
-          <a
-            aria-label="Open Steam profile"
-            className={styles.avatar}
-            href={`https://steamcommunity.com/profiles/${account.steamid}`}
-            onClick={handleOpenProfile}
-            onKeyDown={handleAvatarKeyDown}
-            tabIndex={-1}
-            title="Open Steam profile"
-          >
-            {avatarContent(streamer, index, account)}
-          </a>
+        <div className="relative shrink-0">
+          {selected ? (
+            <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <CheckGlyph size={16} strokeWidth={2.25} />
+            </span>
+          ) : (
+            <AccountAvatar
+              account={account}
+              index={index}
+              size={32}
+              streamer={streamer}
+            />
+          )}
           <StatusDot status={status} />
         </div>
 
+        {/* The whole row is this button; the Sign in button sits above it. */}
         <button
-          aria-pressed={selected}
-          className={styles.selectHit}
-          onClick={handleSelect}
+          aria-label={`${name}, open account`}
+          className="absolute inset-0 rounded-lg outline-none"
+          onClick={handleClick}
           onDoubleClick={handleDoubleClick}
           onKeyDown={handleKeyDown}
           type="button"
-        >
-          <span className={styles.info}>
-            <span className={styles.line}>
-              <span className={styles.name}>{name}</span>
-              {account.pinned ? <PinGlyph /> : null}
-              {account.most_recent ? (
-                <span className={styles.recent}>Last used</span>
-              ) : null}
-            </span>
-            <span className={styles.sub}>
-              <span className={styles.login}>{login}</span>
-              {tags.map((tag) => (
-                <span className={styles.tag} key={tag}>
-                  #{tag}
-                </span>
-              ))}
-              {note ? <span className={styles.note}>{note}</span> : null}
-              {game ? <span className={styles.game}>{game}</span> : null}
-            </span>
-          </span>
-        </button>
+        />
 
-        <div className={styles.trail}>
-          <RowMeta account={account} now={now} warnJwtDays={warnJwtDays} />
-          <div className={styles.actions}>
-            <CooldownMenu
-              disabled={busy}
-              steamid={account.steamid}
-              until={account.cooldown_until}
-            />
-            {busy ? (
-              <Button
-                aria-label="Signing in"
-                disabled
-                size="icon-sm"
-                type="button"
-                variant="ghost"
-              >
-                <SpinningLoader size={15} />
-              </Button>
-            ) : (
-              <IconAction
-                icon={<ArrowRightIcon />}
-                iconSize={15}
-                label="Sign in"
-                onClick={handleSignIn}
-                size="icon-sm"
-                variant="ghost"
+        <div className="pointer-events-none min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate font-medium text-base text-foreground">
+              {name}
+            </span>
+            {account.pinned ? (
+              <PinGlyph
+                aria-label="Pinned"
+                className="shrink-0 text-muted-foreground"
+                size={12}
               />
-            )}
+            ) : null}
+          </div>
+          <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-sm">
+            <span className="shrink-0">{login}</span>
+            {tags.map((tag) => (
+              <span className="shrink-0" key={tag}>
+                #{tag}
+              </span>
+            ))}
+            {note ? <span className="truncate">{note}</span> : null}
           </div>
         </div>
+
+        <div className="relative flex h-8 w-[118px] shrink-0 items-center justify-end">
+          {busy ? (
+            <span className="flex items-center gap-1.5 text-muted-foreground text-sm">
+              <SpinnerGlyph size={14} />
+              Signing in
+            </span>
+          ) : (
+            <>
+              <span
+                className={cn(
+                  "pointer-events-none truncate text-right text-sm transition-opacity duration-100",
+                  !selecting && "group-hover:opacity-0",
+                  fact ? TONE[fact.tone] : ""
+                )}
+                title={fact?.tooltip}
+              >
+                {fact?.label}
+              </span>
+              {selecting ? null : (
+                <Button
+                  className="absolute right-0 opacity-0 transition-opacity duration-100 focus-visible:opacity-100 group-hover:opacity-100"
+                  onClick={handleSignIn}
+                  size="sm"
+                  tabIndex={-1}
+                >
+                  Sign in
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+        <ChevronRightGlyph
+          className="pointer-events-none shrink-0 text-muted-foreground/60"
+          size={14}
+        />
       </ContextMenuTrigger>
       <AccountContextMenu
         account={account}
         actions={actions}
-        exportCount={exportCount}
         index={index}
         streamer={streamer}
         targets={targets}
@@ -236,93 +232,3 @@ function AccountRowView({
 }
 
 export const AccountRow = memo(AccountRowView);
-
-/** Right-aligned quiet facts: cooldown, token state, last sign-in. */
-function RowMeta({
-  account,
-  now,
-  warnJwtDays,
-}: {
-  account: AccountView;
-  now: number;
-  warnJwtDays: number;
-}) {
-  const jwtLabel = formatJwtExpiry(account.jwt_expires_in);
-  const jwtTone = jwtToneClass(account.jwt_expires_in, warnJwtDays);
-  const missingToken = !account.has_token;
-  const lastUsed = formatLastUsed(account.last_used, now);
-
-  return (
-    <div className={styles.meta}>
-      <CooldownBadge
-        duration={account.cooldown_duration}
-        until={account.cooldown_until}
-      />
-      {jwtLabel ? (
-        <Hint label={jwtExpiryTooltip(account.jwt_expires_in) || jwtLabel}>
-          <span className={jwtTone}>{jwtLabel}</span>
-        </Hint>
-      ) : null}
-      {missingToken && !jwtLabel ? (
-        <Hint label="No saved token. Re-import to sign in">
-          <span className={styles.danger}>No token</span>
-        </Hint>
-      ) : null}
-      {lastUsed ? <span>{lastUsed}</span> : null}
-    </div>
-  );
-}
-
-function jwtToneClass(
-  expiresIn: number,
-  warnJwtDays: number
-): string | undefined {
-  if (expiresIn < 0) {
-    return styles.danger;
-  }
-  const warnWindow = (warnJwtDays > 0 ? warnJwtDays : 7) * 86_400;
-  return expiresIn <= warnWindow ? styles.warn : undefined;
-}
-
-function PinGlyph() {
-  return (
-    <svg
-      aria-label="Pinned"
-      className={styles.pin}
-      fill="none"
-      role="img"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <title>Pinned</title>
-      <path d="M12 17v5" />
-      <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
-    </svg>
-  );
-}
-
-function avatarContent(
-  streamer: boolean,
-  index: number,
-  account: AccountView
-): ReactNode {
-  if (streamer) {
-    return <span>{index + 1}</span>;
-  }
-  if (account.avatar) {
-    return (
-      <img
-        alt=""
-        decoding="async"
-        height={AVATAR_SIZE}
-        src={account.avatar}
-        width={AVATAR_SIZE}
-      />
-    );
-  }
-  return <span>{account.initials}</span>;
-}
