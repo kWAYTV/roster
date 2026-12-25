@@ -35,7 +35,6 @@ export interface Preferences {
   launch_steam_minimized: boolean;
   minimize_to_tray_on_close: boolean;
   mute_notifications_on_login: boolean;
-  show_log_panel: boolean;
   /** Empty uses the Steam registered for this Windows account. */
   steam_install_path: string;
   streamer_mode: boolean;
@@ -56,7 +55,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   launch_steam_minimized: false,
   minimize_to_tray_on_close: true,
   mute_notifications_on_login: false,
-  show_log_panel: false,
   steam_install_path: "",
   streamer_mode: false,
   theme: "dark",

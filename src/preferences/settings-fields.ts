@@ -53,11 +53,6 @@ export const PRIVACY_SETTINGS: BoolSetting[] = [
 
 export const APP_SETTINGS: BoolSetting[] = [
   {
-    description: "Display recent backend output at the bottom of the window",
-    key: "show_log_panel",
-    label: "Show log panel",
-  },
-  {
     description:
       "Keep Roster running in the system tray when you close the window",
     key: "minimize_to_tray_on_close",

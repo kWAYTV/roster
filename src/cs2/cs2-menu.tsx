@@ -19,7 +19,7 @@ import {
 } from "@/ui/primitives/context-menu";
 
 export interface Cs2MenuActions {
-  /** Open the loadout editor, applying to these accounts on save. */
+  /** Apply the saved loadout to these accounts. */
   onApplyLoadout: (steamids: string[]) => void;
   onClearWorkshop: (steamids: string[]) => void;
   onCopySettings: (source: string, target: string) => void;
@@ -81,7 +81,7 @@ export function Cs2Submenu({ targets }: { targets: AccountView[] }) {
     <ContextMenuSub>
       <IconSubTrigger icon={<CrosshairIcon />}>CS2</IconSubTrigger>
       <ContextMenuSubContent className="w-56">
-        <ContextMenuItem onClick={applyLoadout}>Apply loadout…</ContextMenuItem>
+        <ContextMenuItem onClick={applyLoadout}>Apply loadout</ContextMenuItem>
         <ContextMenuItem onClick={clearWorkshop}>
           Clear Workshop subscriptions
         </ContextMenuItem>

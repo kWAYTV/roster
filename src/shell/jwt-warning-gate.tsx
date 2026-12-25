@@ -26,7 +26,7 @@ export function JwtWarningGate({ accounts, warnDays }: JwtWarningGateProps) {
     }
     if (soon.length && expired.length) {
       notify(
-        `${plural(soon.length, "token expires", "tokens expire")} soon · ${expired.length} expired`,
+        `${plural(soon.length, "token expires", "tokens expire")} soon, ${expired.length} expired`,
         "error"
       );
       return;

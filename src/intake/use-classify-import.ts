@@ -102,12 +102,12 @@ function hintFor(
   if (importable) {
     const breakdown =
       newCount || updateCount
-        ? `${newCount} new · ${updateCount} update`
+        ? `${newCount} new, ${updateCount} update`
         : `${importable} ready`;
     parts.push(breakdown);
   }
   if (expired) {
     parts.push(`${expired} expired`);
   }
-  return parts.join(" · ");
+  return parts.join(", ");
 }

@@ -38,8 +38,6 @@ pub struct Preferences {
     #[serde(default = "enabled")]
     pub hide_from_capture: bool,
     #[serde(default)]
-    pub show_log_panel: bool,
-    #[serde(default)]
     pub launch_cs2_on_login: bool,
     #[serde(default)]
     pub cs2_launch_options: String,
@@ -73,7 +71,6 @@ impl Default for Preferences {
             mute_notifications_on_login: false,
             minimize_to_tray_on_close: true,
             hide_from_capture: true,
-            show_log_panel: false,
             launch_cs2_on_login: false,
             cs2_launch_options: String::new(),
             import_without_sign_in: ImportWithoutSignIn::Off,

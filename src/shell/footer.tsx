@@ -8,10 +8,16 @@ import styles from "./shell.module.css";
 const GITHUB_REPO = "https://github.com/kWAYTV/roster";
 
 interface FooterProps {
+  activityOpen: boolean;
   currentVersion: string | null;
+  onToggleActivity: () => void;
 }
 
-export function Footer({ currentVersion }: FooterProps) {
+export function Footer({
+  activityOpen,
+  currentVersion,
+  onToggleActivity,
+}: FooterProps) {
   const steamRunning = useSteamRunning();
 
   const openGitHub = useCallback(() => {
@@ -30,6 +36,14 @@ export function Footer({ currentVersion }: FooterProps) {
           <span aria-hidden="true" className={styles.steamDot} />
           {steamRunning ? "Steam running" : "Steam closed"}
         </span>
+        <button
+          aria-pressed={activityOpen}
+          className={styles.footLink}
+          onClick={onToggleActivity}
+          type="button"
+        >
+          Activity
+        </button>
         <button className={styles.footLink} onClick={openGitHub} type="button">
           GitHub
         </button>

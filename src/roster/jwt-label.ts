@@ -29,13 +29,13 @@ export function formatJwtExpiry(expiresIn: number): string {
     return "";
   }
   if (expiresIn < 3600) {
-    return `JWT ${Math.max(1, Math.floor(expiresIn / 60))}m`;
+    return `${Math.max(1, Math.floor(expiresIn / 60))}m left`;
   }
   if (expiresIn < 86_400 * 2) {
-    return `JWT ${Math.floor(expiresIn / 3600)}h`;
+    return `${Math.floor(expiresIn / 3600)}h left`;
   }
   if (expiresIn < 86_400 * 14) {
-    return `JWT ${Math.floor(expiresIn / 86_400)}d`;
+    return `${Math.floor(expiresIn / 86_400)}d left`;
   }
   return "";
 }
@@ -46,7 +46,7 @@ export function jwtExpiryTooltip(expiresIn: number): string {
     return "";
   }
   if (expiresIn < 0) {
-    return "Refresh token expired — re-import to sign in.";
+    return "Token expired. Re-import it to sign in.";
   }
   const at = new Date(Date.now() + expiresIn * 1000);
   return `Token expires ${at.toLocaleString()}`;

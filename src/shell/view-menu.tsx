@@ -179,5 +179,5 @@ function viewHint(
   if (!groupByTag) {
     parts.push("Ungrouped");
   }
-  return parts.join(" · ");
+  return parts.join(", ");
 }

@@ -124,6 +124,9 @@
 }
 
 .sub {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--text-xs);
@@ -132,13 +135,9 @@
 }
 
 .login {
+  flex-shrink: 0;
   font-family: var(--font-mono);
   user-select: text;
-}
-
-.sep {
-  padding: 0 4px;
-  opacity: 0.6;
 }
 
 .tag {
@@ -146,7 +145,11 @@
 }
 
 .note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .game {

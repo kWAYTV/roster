@@ -57,6 +57,17 @@ breakpoint-gated ones. Type scale is fixed px in `@theme`: 11 / 11.5 / 12 / 13 /
 - Menus: 28px items, 12px, muted icons, 8px radius, hairline border.
 - Footer 26px: status line · Steam dot · GitHub · mono version.
 
+## Workspace (2026-12)
+The window is 1040×660 (min 820×540), resizable. Dialogs are kept for short
+confirmations and import only; everything else lives in the workspace.
+
+- Split: account list on the left (280 to 340px, hairline right border), working pane on the right.
+- Pane header: 44px avatar, 18px name, presence line, one filled "Sign in" and quiet icon actions.
+- Account tabs: Overview, CS2, Notes, Sign-in. Notes and sign-in choices save as you edit.
+- Two or more selected accounts swap the pane to bulk actions. Plain click focuses one account; Ctrl+click builds a selection.
+- Settings, Activity (session log) and Buy open in the pane, not in dialogs. The view and tab live in the URL hash.
+- Footer: status line, Steam state, Activity toggle, GitHub, version.
+
 ## Microinteractions stance
 - Silent chrome: feedback lives in the footer status line (errors linger; click to dismiss)
 - Scale on press `0.97` for buttons
@@ -72,7 +83,7 @@ breakpoint-gated ones. Type scale is fixed px in `@theme`: 11 / 11.5 / 12 / 13 /
 - Rows: avatar · two-line info · trailing meta/actions slot. No leading CTA column, no left accent stripe, no action wells, no filled button per row.
 - Badges: small, sentence case or as-data, hairline border — not UPPERCASE mono chips.
 - List: flat stack with hairline dividers OR 1px gap — no card-in-card.
-- Selection: compact "N selected" menu in the toolbar. No overlay dock.
+- Selection: bulk actions in the pane. No overlay dock, no toolbar menu.
 - No decorative grids, sheens, or multi-layer hard shadows.
 - Presence: online is a gray/white solid; in-game stays green (semantic). No blue status.
 

@@ -182,3 +182,7 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+
+.footLink[aria-pressed="true"] {
+  color: var(--foreground);
+}

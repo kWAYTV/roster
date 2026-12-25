@@ -183,21 +183,11 @@ function AccountRowView({
               <span className={styles.login}>{login}</span>
               {tags.map((tag) => (
                 <span className={styles.tag} key={tag}>
-                  <span className={styles.sep}>·</span>#{tag}
+                  #{tag}
                 </span>
               ))}
-              {note ? (
-                <span className={styles.note}>
-                  <span className={styles.sep}>·</span>
-                  {note}
-                </span>
-              ) : null}
-              {game ? (
-                <span className={styles.game}>
-                  <span className={styles.sep}>·</span>
-                  {game}
-                </span>
-              ) : null}
+              {note ? <span className={styles.note}>{note}</span> : null}
+              {game ? <span className={styles.game}>{game}</span> : null}
             </span>
           </span>
         </button>

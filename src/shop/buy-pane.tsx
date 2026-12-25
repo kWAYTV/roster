@@ -11,15 +11,8 @@ import { notify } from "@/feedback/status";
 import { commands } from "@/platform/invoke";
 import { Button } from "@/ui/primitives/button";
 import { cn } from "@/ui/primitives/cn";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/ui/primitives/dialog";
 import { Input } from "@/ui/primitives/input";
+import { PaneHead } from "@/workspace/pane";
 
 import {
   euros,
@@ -32,9 +25,8 @@ const KEY_FIELD_ID = "shop-api-key";
 const QUANTITY_FIELD_ID = "shop-quantity";
 const KEYS_PAGE = "https://www.nfa.pub/dashboard";
 
-interface BuyDialogProps {
+interface BuyPaneProps {
   onClose: () => void;
-  open: boolean;
 }
 
 type View =
@@ -42,7 +34,7 @@ type View =
   | { kind: "key" }
   | { kind: "store"; store: Storefront };
 
-export function BuyDialog({ open, onClose }: BuyDialogProps) {
+export function BuyPane({ onClose }: BuyPaneProps) {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
 
@@ -58,19 +50,8 @@ export function BuyDialog({ open, onClose }: BuyDialogProps) {
   }, []);
 
   useEffect(() => {
-    if (open) {
-      load().catch(() => undefined);
-    }
-  }, [open, load]);
-
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (!(next || busy)) {
-        onClose();
-      }
-    },
-    [busy, onClose]
-  );
+    load().catch(() => undefined);
+  }, [load]);
 
   const forgetKey = useCallback(async () => {
     await commands.forgetShopKey().catch(() => undefined);
@@ -78,51 +59,61 @@ export function BuyDialog({ open, onClose }: BuyDialogProps) {
   }, []);
 
   return (
-    <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogContent size="md">
-        <DialogHeader>
-          <DialogTitle>Buy accounts</DialogTitle>
-        </DialogHeader>
+    <>
+      <PaneHead
+        actions={
+          <>
+            {view.kind === "store" ? (
+              <Button
+                disabled={busy}
+                onClick={forgetKey}
+                size="sm"
+                variant="ghost"
+              >
+                Change key
+              </Button>
+            ) : null}
+            <Button disabled={busy} onClick={onClose} size="sm" variant="ghost">
+              Done
+            </Button>
+          </>
+        }
+        subtitle={
+          view.kind === "store" ? (
+            <span className="tabular-nums">
+              Balance {euros(view.store.balance_cents)}
+            </span>
+          ) : null
+        }
+        title="Buy accounts"
+      />
+      <div className="flex min-h-0 max-w-xl flex-1 flex-col gap-4 overflow-y-auto px-6 pb-8">
         {view.kind === "loading" ? <StoreSkeleton /> : null}
-        {view.kind === "key" ? (
-          <KeyForm onCancel={onClose} onSaved={load} />
-        ) : null}
+        {view.kind === "key" ? <KeyForm onSaved={load} /> : null}
         {view.kind === "store" ? (
           <StoreForm
             busy={busy}
             onBusy={setBusy}
-            onCancel={onClose}
-            onChangeKey={forgetKey}
-            onDone={onClose}
+            onDone={load}
             store={view.store}
           />
         ) : null}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </>
   );
 }
 
 function StoreSkeleton() {
   return (
-    <DialogBody aria-busy="true">
-      <div className="h-4 w-24 rounded bg-muted" />
-      <div className="flex flex-col gap-1">
-        {[0, 1, 2, 3].map((row) => (
-          <div className="h-8 rounded-md bg-muted/60" key={row} />
-        ))}
-      </div>
-      <div className="h-8" />
-    </DialogBody>
+    <div aria-busy="true" className="flex flex-col gap-1">
+      {[0, 1, 2, 3, 4].map((row) => (
+        <div className="h-9 rounded-md bg-muted/50" key={row} />
+      ))}
+    </div>
   );
 }
 
-function KeyForm({
-  onCancel,
-  onSaved,
-}: {
-  onCancel: () => void;
-  onSaved: () => Promise<void>;
-}) {
+function KeyForm({ onSaved }: { onSaved: () => Promise<void> }) {
   const [key, setKey] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -153,22 +144,22 @@ function KeyForm({
   }, []);
 
   return (
-    <form className="contents" onSubmit={submit}>
-      <DialogBody>
-        <div className="flex items-baseline justify-between">
-          <label className="font-medium text-sm" htmlFor={KEY_FIELD_ID}>
-            nfa.pub API key
-          </label>
-          <Button
-            className="h-auto px-0"
-            onClick={openKeysPage}
-            size="xs"
-            type="button"
-            variant="link"
-          >
-            Get a key
-          </Button>
-        </div>
+    <form className="flex flex-col gap-2" onSubmit={submit}>
+      <div className="flex items-baseline justify-between">
+        <label className="font-medium text-sm" htmlFor={KEY_FIELD_ID}>
+          nfa.pub API key
+        </label>
+        <Button
+          className="h-auto px-0"
+          onClick={openKeysPage}
+          size="xs"
+          type="button"
+          variant="link"
+        >
+          Get a key
+        </Button>
+      </div>
+      <div className="flex gap-2">
         <Input
           aria-describedby={error ? `${KEY_FIELD_ID}-error` : undefined}
           aria-invalid={error ? true : undefined}
@@ -182,21 +173,16 @@ function KeyForm({
           type="password"
           value={key}
         />
-        <p
-          className="min-h-4 text-destructive text-xs"
-          id={`${KEY_FIELD_ID}-error`}
-        >
-          {error}
-        </p>
-      </DialogBody>
-      <DialogFooter>
-        <Button onClick={onCancel} size="sm" type="button" variant="outline">
-          Cancel
-        </Button>
-        <Button disabled={!key.trim() || saving} size="sm" type="submit">
+        <Button disabled={!key.trim() || saving} size="default" type="submit">
           Save key
         </Button>
-      </DialogFooter>
+      </div>
+      <p
+        className="min-h-4 text-destructive text-xs"
+        id={`${KEY_FIELD_ID}-error`}
+      >
+        {error}
+      </p>
     </form>
   );
 }
@@ -205,14 +191,10 @@ function StoreForm({
   store,
   busy,
   onBusy,
-  onCancel,
-  onChangeKey,
   onDone,
 }: {
   busy: boolean;
   onBusy: (busy: boolean) => void;
-  onCancel: () => void;
-  onChangeKey: () => void;
   onDone: () => void;
   store: Storefront;
 }) {
@@ -267,80 +249,49 @@ function StoreForm({
 
   if (store.products.length === 0) {
     return (
-      <>
-        <DialogBody>
-          <p className="text-muted-foreground text-sm">
-            No CS2 accounts are in stock right now.
-          </p>
-        </DialogBody>
-        <DialogFooter>
-          <Button onClick={onCancel} size="sm" variant="outline">
-            Close
-          </Button>
-        </DialogFooter>
-      </>
+      <p className="text-muted-foreground text-sm">
+        No CS2 accounts are in stock right now.
+      </p>
     );
   }
 
   return (
     <>
-      <DialogBody>
-        <div className="flex items-baseline justify-between text-xs">
-          <span className="font-medium">Account type</span>
-          <span className="text-muted-foreground tabular-nums">
-            Balance {euros(store.balance_cents)}
-          </span>
-        </div>
-        <fieldset
-          aria-label="Account type"
-          className="-mx-1 flex max-h-56 flex-col overflow-y-auto"
-        >
-          {store.products.map((item) => (
-            <ProductRow
-              chosen={item.kind === kind}
-              key={item.kind}
-              onPick={pick}
-              product={item}
-            />
-          ))}
-        </fieldset>
-        <div className="flex items-center justify-between gap-3">
-          <label className="font-medium text-xs" htmlFor={QUANTITY_FIELD_ID}>
-            Quantity
-          </label>
-          <Input
-            className="h-7 w-16 text-right tabular-nums"
-            id={QUANTITY_FIELD_ID}
-            max={limit}
-            min={1}
-            onChange={handleQuantity}
-            type="number"
-            value={quantity}
+      <fieldset aria-label="Account type" className="-mx-2 flex flex-col">
+        {store.products.map((item) => (
+          <ProductRow
+            chosen={item.kind === kind}
+            key={item.kind}
+            onPick={pick}
+            product={item}
           />
-        </div>
-      </DialogBody>
-      <DialogFooter>
-        <Button
-          className="mr-auto"
-          disabled={busy}
-          onClick={onChangeKey}
-          size="sm"
-          variant="ghost"
+        ))}
+      </fieldset>
+      <div className="flex items-center justify-end gap-2 border-border border-t pt-4">
+        <label
+          className="text-muted-foreground text-sm"
+          htmlFor={QUANTITY_FIELD_ID}
         >
-          Change key
-        </Button>
-        <Button disabled={busy} onClick={onCancel} size="sm" variant="outline">
-          Cancel
-        </Button>
+          Quantity
+        </label>
+        <Input
+          className="h-8 w-16 text-right tabular-nums"
+          id={QUANTITY_FIELD_ID}
+          max={limit}
+          min={1}
+          onChange={handleQuantity}
+          type="number"
+          value={quantity}
+        />
         <Button
+          className="ml-2 min-w-32"
           disabled={busy || !product || !affordable}
           onClick={buy}
-          size="sm"
           title={affordable ? undefined : "Not enough balance"}
         >
           Buy for {euros(total)}
         </Button>
-      </DialogFooter>
+      </div>
     </>
   );
 }
@@ -357,7 +308,7 @@ function ProductRow({
   return (
     <label
       className={cn(
-        "flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2 text-sm transition-colors hover:bg-accent has-focus-visible:ring-2 has-focus-visible:ring-ring/50",
+        "flex h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm transition-colors hover:bg-accent has-focus-visible:ring-2 has-focus-visible:ring-ring/50",
         chosen ? "bg-accent text-foreground" : "text-muted-foreground"
       )}
       title={

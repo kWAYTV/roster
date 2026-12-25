@@ -39,7 +39,7 @@ export function SettingsUpdates({
           parts.push(`${invalid} invalid`);
         }
         notify(
-          parts.join(" · "),
+          parts.join(", "),
           expired || missing || invalid ? "error" : "ok"
         );
       })
