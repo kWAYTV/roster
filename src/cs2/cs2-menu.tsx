@@ -7,6 +7,7 @@ import {
   useMemo,
 } from "react";
 
+import type { SetupSteps } from "@/platform/invoke";
 import type { AccountView } from "@/roster/account";
 import { IconSubTrigger } from "@/roster/menu-icon-item";
 import { CrosshairIcon } from "@/ui/icons/crosshair";
@@ -23,6 +24,8 @@ export interface Cs2MenuActions {
   onApplyLoadout: (steamids: string[]) => void;
   onClearWorkshop: (steamids: string[]) => void;
   onCopySettings: (source: string, target: string) => void;
+  /** Run the chosen setup steps; resolves whether every account succeeded. */
+  onSetUp: (steamids: string[], steps: SetupSteps) => Promise<boolean>;
 }
 
 /// An account whose CS2 settings are saved on this PC.

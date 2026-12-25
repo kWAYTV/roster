@@ -17,6 +17,7 @@ import { AccountNotes } from "./account-notes";
 import { AccountOverview } from "./account-overview";
 import { AccountSignIn } from "./account-sign-in";
 import { PaneHead } from "./pane";
+import { SetupSteps } from "./setup-steps";
 import type { AccountTab } from "./workspace";
 import styles from "./workspace.module.css";
 
@@ -25,9 +26,16 @@ const TAB_LABELS: Record<AccountTab, string> = {
   cs2: "CS2",
   notes: "Notes",
   overview: "Overview",
+  setup: "Set up",
   "sign-in": "Sign-in",
 };
-const TAB_ORDER: AccountTab[] = ["overview", "cs2", "notes", "sign-in"];
+const TAB_ORDER: AccountTab[] = [
+  "overview",
+  "setup",
+  "cs2",
+  "notes",
+  "sign-in",
+];
 
 export interface AccountEdits {
   onSaveNote: (steamid: string, note: string) => void;
@@ -152,6 +160,14 @@ export function AccountPane({
           now={now}
           streamer={streamer}
           warnJwtDays={warnJwtDays}
+        />
+      </TabBody>
+      <TabBody active={tab === "setup"}>
+        <SetupSteps
+          key={account.steamid}
+          label="Set up account"
+          onSignIn={signIn}
+          steamids={[account.steamid]}
         />
       </TabBody>
       <TabBody active={tab === "cs2"}>

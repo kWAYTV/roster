@@ -63,7 +63,8 @@ confirmations and import only; everything else lives in the workspace.
 
 - Split: account list on the left (280 to 340px, hairline right border), working pane on the right.
 - Pane header: 44px avatar, 18px name, presence line, one filled "Sign in" and quiet icon actions.
-- Account tabs: Overview, CS2, Notes, Sign-in. Notes and sign-in choices save as you edit.
+- Account tabs: Overview, Set up, CS2, Notes, Sign-in. Notes and sign-in choices save as you edit.
+- Set up runs the chosen steps (Workshop, friends, loadout) over one sign-in per account. Removing friends always asks first.
 - Two or more selected accounts swap the pane to bulk actions. Plain click focuses one account; Ctrl+click builds a selection.
 - Settings, Activity (session log) and Buy open in the pane, not in dialogs. The view and tab live in the URL hash.
 - Footer: status line, Steam state, Activity toggle, GitHub, version.

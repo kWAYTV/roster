@@ -7,6 +7,7 @@ use super::{find_account, run_blocking};
 use crate::cs2_settings;
 use crate::loadout::{self, Loadout, Weapon};
 use crate::roster::Account;
+use crate::setup::{self, Steps};
 
 const COPY_NOW_WAIT: Duration = Duration::from_secs(10);
 const COPY_AFTER_SIGN_IN_WAIT: Duration = Duration::from_secs(90);
@@ -30,51 +31,33 @@ pub fn save_loadout(loadout: Loadout) -> Result<(), String> {
     loadout::save(&loadout)
 }
 
+/// Run the chosen setup steps on each account, one sign-in per account.
 #[tauri::command]
-pub async fn apply_loadout(app: AppHandle, steamids: Vec<String>) -> Result<String, String> {
+pub async fn set_up_accounts(
+    app: AppHandle,
+    steamids: Vec<String>,
+    steps: Steps,
+) -> Result<String, String> {
     run_blocking(move || {
         let chosen = loadout::load();
-        each_account(&app, &steamids, ("Loadout", "Loadout applied"), |account| {
-            refuse_if_playing(account)?;
-            let token = token_for(account)?;
-            let outcome = loadout::apply(&account.steamid, &token, &chosen)?;
-            if outcome.failed.is_empty() {
-                Ok(())
-            } else {
-                Err(format!("{} didn't take", outcome.failed.join(", ")))
+        let mut single = String::new();
+        let summary = each_account(&app, &steamids, ("Setup", "Setup done"), |account| {
+            if steps.loadout {
+                refuse_if_playing(account)?;
             }
-        })
-    })
-    .await
-}
-
-#[tauri::command]
-pub async fn clear_workshop(app: AppHandle, steamids: Vec<String>) -> Result<String, String> {
-    run_blocking(move || {
-        let mut removed = 0;
-        let summary = each_account(
-            &app,
-            &steamids,
-            ("Workshop", "Workshop cleared"),
-            |account| {
-                let token = token_for(account)?;
-                let cleared = crate::workshop::clear(&account.steamid, &token)?;
-                removed += cleared.removed;
-                if cleared.removed < cleared.total {
-                    return Err(format!(
-                        "{} of {} Workshop items stayed",
-                        cleared.total - cleared.removed,
-                        cleared.total
-                    ));
-                }
-                Ok(())
-            },
-        )?;
-        Ok(match (steamids.len(), removed) {
-            (1, 0) => "No Workshop subscriptions to clear".to_string(),
-            (1, 1) => "Removed 1 Workshop subscription".to_string(),
-            (1, n) => format!("Removed {n} Workshop subscriptions"),
-            _ => summary,
+            let token = token_for(account)?;
+            let report = setup::run(&account.steamid, &token, steps, &chosen)?;
+            single = report.summary();
+            crate::log::append(format!("Setup for {}: {single}", account.display_name()));
+            match report.failed.as_slice() {
+                [] => Ok(()),
+                failed => Err(failed.join(". ")),
+            }
+        })?;
+        Ok(if steamids.len() == 1 && !single.is_empty() {
+            single
+        } else {
+            summary
         })
     })
     .await

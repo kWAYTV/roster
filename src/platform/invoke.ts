@@ -11,6 +11,13 @@ export interface ClassifyResult {
   update_count: number;
 }
 
+/// Which setup steps to run on an account before it is used.
+export interface SetupSteps {
+  friends: boolean;
+  loadout: boolean;
+  workshop: boolean;
+}
+
 export interface OverridePatch {
   always_invisible: boolean | null;
   cs2_launch_options: string | null;
@@ -27,8 +34,6 @@ export interface TokenHealth {
 
 /// The single, typed surface for every backend command.
 export const commands = {
-  applyLoadout: (steamids: string[]) =>
-    invoke<string>("apply_loadout", { steamids }),
   buyAccounts: (kind: string, quantity: number, orderKey: string) =>
     invoke<string>("buy_accounts", { kind, orderKey, quantity }),
   checkTokens: () => invoke<TokenHealth[]>("check_tokens"),
@@ -42,8 +47,6 @@ export const commands = {
   clearLogs: () => invoke<void>("clear_logs"),
   clearNotesMany: (steamids: string[]) =>
     invoke<string>("clear_notes_many", { steamids }),
-  clearWorkshop: (steamids: string[]) =>
-    invoke<string>("clear_workshop", { steamids }),
   copyCs2Settings: (source: string, target: string) =>
     invoke<string>("copy_cs2_settings", { source, target }),
   exportMetadata: () => invoke<string>("export_metadata"),
@@ -87,6 +90,8 @@ export const commands = {
     invoke<string>("set_pinned_many", { pinned, steamids }),
   setTags: (steamid: string, tags: string[]) =>
     invoke<string>("set_tags", { steamid, tags }),
+  setUpAccounts: (steamids: string[], steps: SetupSteps) =>
+    invoke<string>("set_up_accounts", { steamids, steps }),
   shopStorefront: () => invoke<Storefront>("shop_storefront"),
   signIn: (steamid: string, forceInvisible = false) =>
     invoke<string>("sign_in", {

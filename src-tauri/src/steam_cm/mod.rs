@@ -8,5 +8,5 @@ mod session;
 pub mod wire;
 
 pub use error::CmError;
-pub use frame::GcMessage;
+pub use frame::{emsg, GcMessage};
 pub use session::Session;

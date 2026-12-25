@@ -77,7 +77,7 @@ export function App() {
     cancelExport,
   } = useExport(!preferences.streamer_mode);
   const { busy, currentVersion, checkForUpdate } = useUpdater();
-  const { applyLoadout, clearWorkshop, copySettings } = useCs2();
+  const { applyLoadout, clearWorkshop, copySettings, setUp } = useCs2();
   const workspace = useWorkspace();
   const { showAccount, toggleView } = workspace;
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -400,6 +400,7 @@ export function App() {
       onApplyLoadout: applyLoadout,
       onClearWorkshop: clearWorkshop,
       onCopySettings: copySettings,
+      onSetUp: setUp,
       sources: cs2Sources(accountsLive),
       streamer: preferences.streamer_mode,
     }),
@@ -409,6 +410,7 @@ export function App() {
       clearWorkshop,
       copySettings,
       preferences.streamer_mode,
+      setUp,
     ]
   );
 

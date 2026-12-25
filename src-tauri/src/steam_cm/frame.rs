@@ -12,6 +12,8 @@ pub mod emsg {
     pub const MULTI: u32 = 1;
     pub const SERVICE_METHOD: u32 = 151;
     pub const HEARTBEAT: u32 = 703;
+    pub const REMOVE_FRIEND: u32 = 714;
+    pub const FRIENDS_LIST: u32 = 767;
     pub const LOG_OFF: u32 = 706;
     pub const LOGON_RESPONSE: u32 = 751;
     pub const LOGGED_OFF: u32 = 757;

@@ -12,6 +12,7 @@ mod bridge;
 mod cs2_settings;
 mod export;
 mod forget;
+mod friends;
 #[cfg(windows)]
 mod hotkey;
 mod intake;
@@ -26,6 +27,7 @@ mod protocol;
 mod reset;
 mod roster;
 mod secret;
+mod setup;
 mod shop;
 mod status;
 mod steam_client;
@@ -91,8 +93,7 @@ pub fn run() {
             bridge::login::sign_in,
             bridge::cs2::get_loadout,
             bridge::cs2::save_loadout,
-            bridge::cs2::apply_loadout,
-            bridge::cs2::clear_workshop,
+            bridge::cs2::set_up_accounts,
             bridge::cs2::copy_cs2_settings,
             bridge::shop::shop_storefront,
             bridge::shop::save_shop_key,

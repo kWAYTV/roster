@@ -16,7 +16,7 @@ import { LoadoutEditor } from "./loadout-editor";
 
 const SOURCE_ID = "cs2-copy-source";
 
-/// CS2 tab: the shared loadout, settings copy and Workshop cleanup.
+/// CS2 tab: the shared loadout and settings copy.
 export function AccountCs2({ account }: { account: AccountView }) {
   const cs2 = useCs2Menu();
   const [complete, setComplete] = useState(false);
@@ -24,9 +24,6 @@ export function AccountCs2({ account }: { account: AccountView }) {
 
   const apply = useCallback(() => {
     cs2?.onApplyLoadout(steamids);
-  }, [cs2, steamids]);
-  const clear = useCallback(() => {
-    cs2?.onClearWorkshop(steamids);
   }, [cs2, steamids]);
 
   return (
@@ -49,15 +46,6 @@ export function AccountCs2({ account }: { account: AccountView }) {
       </Section>
 
       {account.is_autologin && cs2 ? <CopySettings account={account} /> : null}
-
-      <Section
-        aside={
-          <Button onClick={clear} size="sm" variant="outline">
-            Clear subscriptions
-          </Button>
-        }
-        title="Workshop"
-      />
     </>
   );
 }

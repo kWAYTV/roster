@@ -18,13 +18,9 @@ pub struct Cleared {
     pub total: usize,
 }
 
-/// Unsubscribe from every CS2 Workshop item on the account.
-pub fn clear(steamid: &str, refresh_token: &str) -> Result<Cleared, String> {
-    let steamid64: u64 = steamid
-        .parse()
-        .map_err(|_| "The SteamID is not a valid number.".to_string())?;
-    let mut session = Session::sign_in(refresh_token, steamid64)?;
-    let items = subscriptions(&mut session, steamid64)?;
+/// Unsubscribe from every CS2 Workshop item on the signed-in account.
+pub fn clear(session: &mut Session, steamid: u64) -> Result<Cleared, String> {
+    let items = subscriptions(session, steamid)?;
     let mut removed = 0;
     for item in &items {
         let request = Msg::new()

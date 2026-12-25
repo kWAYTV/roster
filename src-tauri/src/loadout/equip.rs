@@ -27,17 +27,14 @@ pub struct Outcome {
     pub failed: Vec<String>,
 }
 
-pub fn apply(steamid: &str, refresh_token: &str, loadout: &Loadout) -> Result<Outcome, String> {
+/// Equip `loadout` on the signed-in account.
+pub fn apply(session: &mut Session, steamid: u64, loadout: &Loadout) -> Result<Outcome, String> {
     loadout.validate()?;
-    let steamid64: u64 = steamid
-        .parse()
-        .map_err(|_| "The SteamID is not a valid number.".to_string())?;
-    let account_id = steamid64 as u32;
+    let account_id = steamid as u32;
     let _gate = GATE.lock().unwrap_or_else(|p| p.into_inner());
 
-    let mut session = Session::sign_in(refresh_token, steamid64)?;
     session.set_playing(&[CS2_APP])?;
-    let result = run(&mut session, account_id, loadout);
+    let result = run(session, account_id, loadout);
     let _ = session.set_playing(&[]);
     result
 }

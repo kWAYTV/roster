@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-export type AccountTab = "overview" | "cs2" | "notes" | "sign-in";
+export type AccountTab = "overview" | "setup" | "cs2" | "notes" | "sign-in";
 export type View = "account" | "settings" | "activity" | "buy";
 
 export interface WorkspaceState {
@@ -9,7 +9,13 @@ export interface WorkspaceState {
 }
 
 const VIEWS: readonly View[] = ["account", "settings", "activity", "buy"];
-const TABS: readonly AccountTab[] = ["overview", "cs2", "notes", "sign-in"];
+const TABS: readonly AccountTab[] = [
+  "overview",
+  "setup",
+  "cs2",
+  "notes",
+  "sign-in",
+];
 const DEFAULT: WorkspaceState = { tab: "overview", view: "account" };
 
 const HASH_PREFIX = /^#\/?/;

@@ -1,13 +1,13 @@
 import { type MouseEvent, useCallback, useMemo } from "react";
 
 import { COOLDOWN_PRESETS, isCooldownActive } from "@/cooldown/cooldown";
-import { useCs2Menu } from "@/cs2/cs2-menu";
 import { isExportable } from "@/export/use-export";
 import type { AccountView } from "@/roster/account";
 import type { AccountRowActions } from "@/roster/account-row-actions";
 import { Button } from "@/ui/primitives/button";
 
 import { PaneBody, PaneHead, Section } from "./pane";
+import { SetupSteps } from "./setup-steps";
 
 const AVATAR_STACK = 8;
 
@@ -27,7 +27,6 @@ export function SelectionPane({
   onClearNotes,
   streamer,
 }: SelectionPaneProps) {
-  const cs2 = useCs2Menu();
   const steamids = useMemo(
     () => accounts.map((account) => account.steamid),
     [accounts]
@@ -67,12 +66,6 @@ export function SelectionPane({
   const saveTokens = useCallback(() => {
     actions.onExportFile(steamids);
   }, [actions, steamids]);
-  const applyLoadout = useCallback(() => {
-    cs2?.onApplyLoadout(steamids);
-  }, [cs2, steamids]);
-  const clearWorkshop = useCallback(() => {
-    cs2?.onClearWorkshop(steamids);
-  }, [cs2, steamids]);
   const remove = useCallback(() => {
     actions.onRemove(accounts);
   }, [accounts, actions]);
@@ -117,18 +110,9 @@ export function SelectionPane({
           </div>
         </Section>
 
-        {cs2 ? (
-          <Section title="CS2">
-            <div className="flex flex-wrap gap-1.5">
-              <Button onClick={applyLoadout} size="sm" variant="outline">
-                Apply loadout
-              </Button>
-              <Button onClick={clearWorkshop} size="sm" variant="outline">
-                Clear Workshop subscriptions
-              </Button>
-            </div>
-          </Section>
-        ) : null}
+        <Section title="Set up">
+          <SetupSteps label={`Set up ${count} accounts`} steamids={steamids} />
+        </Section>
 
         <Section title="Tokens">
           <div className="flex flex-wrap items-center gap-1.5">
