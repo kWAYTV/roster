@@ -42,7 +42,9 @@ jobs:
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx changelogithub
+        # A draft until the installer and latest.json are attached, so the
+        # updater never sees a release with nothing to download.
+        run: npx changelogithub --draft
 
       - name: Prepare signing key
         id: signing
@@ -69,6 +71,13 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: Roster ${{ github.ref_name }}
           prerelease: false
+          releaseDraft: true
           uploadUpdaterJson: true
           updaterJsonPreferNsis: true
           args: ""
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${{ github.ref_name }}" --draft=false --latest

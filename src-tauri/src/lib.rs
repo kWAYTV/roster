@@ -4,8 +4,7 @@
 //! (`roster`, `intake`, `login`, `forget`, `export`, `reset`, `preferences`,
 //! `presence`, `status`, `tokens`, `cooldown` via `metadata`). Steam/Windows
 //! integration stays behind capability edges (`vdf`, `steam_config`,
-//! `steam_client`, `secret`). `bridge`, `tray`, `window`, `protocol`, and
-//! `hotkey` are delivery edges — not domain.
+//! `steam_client`, `secret`). `bridge`, `tray`, `window`, and `protocol` are delivery edges, not domain.
 
 mod app_data;
 mod bridge;
@@ -14,7 +13,6 @@ mod export;
 mod forget;
 mod friends;
 #[cfg(windows)]
-mod hotkey;
 mod intake;
 mod loadout;
 mod log;
@@ -67,8 +65,7 @@ pub fn run() {
                         | tauri_plugin_window_state::StateFlags::VISIBLE,
                 )
                 .build(),
-        )
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build());
+        );
 
     builder
         .setup(|app| {
@@ -77,7 +74,6 @@ pub fn run() {
             {
                 tray::setup(app.handle())?;
                 protocol::setup(app.handle());
-                hotkey::setup(app.handle()).map_err(std::io::Error::other)?;
             }
             metadata::start_cooldown_watch(app.handle().clone());
             window::apply_capture_preferences(app.handle());

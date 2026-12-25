@@ -42,7 +42,6 @@ windows-sys = { version = "0.59", features = [
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-updater = "2"
-tauri-plugin-global-shortcut = "2"
 
 [profile.dev]
 incremental = true

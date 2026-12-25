@@ -19,7 +19,6 @@
     "process:allow-restart",
     "window-state:default",
     "opener:allow-default-urls",
-    "global-shortcut:default",
     "dialog:default"
   ]
 }

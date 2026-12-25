@@ -88,21 +88,6 @@ export function SettingsUpdates({
           {tokenBusy ? "Checking…" : "Check tokens"}
         </Button>
       </div>
-      <dl
-        className="grid grid-cols-[1fr_auto] gap-y-1.5 border-border border-t pt-3 text-xs"
-        title="Links like roster://signin/<steamid> also sign in"
-      >
-        <dt className="text-muted-foreground">Show or hide Roster</dt>
-        <dd>
-          <kbd className="font-mono">Ctrl Shift R</kbd>
-        </dd>
-        <dt className="text-muted-foreground">
-          Sign in to the last used account
-        </dt>
-        <dd>
-          <kbd className="font-mono">Ctrl Shift L</kbd>
-        </dd>
-      </dl>
     </TabsContent>
   );
 }

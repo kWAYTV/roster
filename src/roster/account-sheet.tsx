@@ -186,13 +186,22 @@ function AccountSheetForm({
     tagValue,
   ]);
 
+  // Generated usernames show as the SteamID, which the Account tab already lists.
+  const shownLogin = visibleAccountName(account);
+  let login: string | null = shownLogin === account.steamid ? null : shownLogin;
+  if (streamer) {
+    login = "Hidden in streamer mode";
+  }
+
   return (
     <>
       <SheetHeader>
         <SheetTitle className="truncate">{title}</SheetTitle>
-        <SheetDescription className="truncate font-mono">
-          {streamer ? "Hidden in streamer mode" : visibleAccountName(account)}
-        </SheetDescription>
+        {login ? (
+          <SheetDescription className="truncate font-mono">
+            {login}
+          </SheetDescription>
+        ) : null}
       </SheetHeader>
 
       <Tabs

@@ -6,7 +6,7 @@
 use std::env;
 use std::path::PathBuf;
 
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 use winreg::enums::{HKEY_CURRENT_USER, KEY_WRITE};
 use winreg::RegKey;
 
@@ -68,44 +68,6 @@ fn sign_in(app: &AppHandle, steamid: &str) {
                 crate::log::append(format!("Error: {error}"));
                 let _ = app.emit("status-error", error);
             }
-        }
-    });
-}
-
-/// Toggle main window visibility (global hotkey).
-pub fn toggle_window(app: &AppHandle) {
-    let Some(window) = app.get_webview_window("main") else {
-        return;
-    };
-    if window.is_visible().unwrap_or(false) {
-        let _ = window.hide();
-        return;
-    }
-    crate::tray::focus_window(app);
-}
-
-/// Sign into the MostRecent account (global hotkey).
-pub fn sign_in_last_used(app: &AppHandle) {
-    let Ok(accounts) = crate::roster::list_tray() else {
-        return;
-    };
-    let Some(account) = accounts.into_iter().find(|item| item.most_recent) else {
-        let _ = app.emit("status-error", "No last-used account".to_string());
-        return;
-    };
-    crate::tray::focus_window(app);
-    let app = app.clone();
-    std::thread::spawn(move || match crate::login::sign_in(&account, false) {
-        Ok(message) => {
-            crate::bridge::cs2::copy_settings_after_sign_in(&app, &account.steamid);
-            crate::log::append(&message);
-            let _ = crate::tray::rebuild(&app);
-            let _ = app.emit("accounts-changed", ());
-            let _ = app.emit("status", message);
-        }
-        Err(error) => {
-            crate::log::append(format!("Error: {error}"));
-            let _ = app.emit("status-error", error);
         }
     });
 }
