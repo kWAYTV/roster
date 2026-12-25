@@ -35,7 +35,7 @@ const SORTS: { id: RosterSort; label: string }[] = [
   { id: "default", label: "Default" },
   { id: "last_used", label: "Last used" },
   { id: "name", label: "Name" },
-  { id: "jwt", label: "JWT expiry" },
+  { id: "jwt", label: "Token expiry" },
   { id: "cooldown", label: "Cooldown" },
 ];
 

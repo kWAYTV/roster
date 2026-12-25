@@ -48,16 +48,12 @@ function SettingRow({ setting, checked, onChange }: SettingRowProps) {
 
   return (
     <label
-      className="flex cursor-pointer items-start justify-between gap-3 border-border/80 border-b py-2.5 last:border-0"
+      className="flex cursor-pointer items-center justify-between gap-3 border-border/80 border-b py-2.5 last:border-0"
       htmlFor={id}
+      title={setting.description}
     >
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium text-sm leading-snug tracking-tight">
-          {setting.label}
-        </span>
-        <span className="mt-0.5 block text-pretty text-muted-foreground text-xs leading-snug">
-          {setting.description}
-        </span>
+      <span className="min-w-0 flex-1 font-medium text-sm leading-snug tracking-tight">
+        {setting.label}
       </span>
       <Switch checked={checked} id={id} onCheckedChange={handleChange} />
     </label>

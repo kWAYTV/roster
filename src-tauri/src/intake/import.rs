@@ -168,7 +168,7 @@ fn with_failures(base: String, failures: &[String]) -> String {
     if failures.is_empty() {
         return base;
     }
-    format!("{base} · {} failed", failures.len())
+    format!("{base}. {} failed", failures.len())
 }
 
 #[cfg(test)]

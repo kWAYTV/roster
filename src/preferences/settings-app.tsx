@@ -76,9 +76,6 @@ export function SettingsApp({
           >
             Appearance
           </label>
-          <p className="mt-0.5 text-pretty text-muted-foreground text-xs leading-snug">
-            Default is dark. Choose light or system if you prefer.
-          </p>
         </div>
         <Select
           items={THEME_LABELS}
@@ -102,11 +99,12 @@ export function SettingsApp({
         onChange={onChange}
         preferences={preferences}
       />
-      <label className="flex flex-col gap-1.5" htmlFor={JWT_WARN_ID}>
-        <span className="font-medium text-sm">JWT expiry warning (days)</span>
-        <span className="text-muted-foreground text-xs">
-          Toast on launch when tokens expire within this many days. 0 disables.
-        </span>
+      <label
+        className="flex flex-col gap-1.5"
+        htmlFor={JWT_WARN_ID}
+        title="Warn on launch when a token expires within this many days. 0 turns it off."
+      >
+        <span className="font-medium text-sm">Token expiry warning (days)</span>
         <Input
           className="tabular-nums"
           id={JWT_WARN_ID}
@@ -118,12 +116,11 @@ export function SettingsApp({
         />
       </label>
       <div className="flex flex-col gap-2 border-border border-t pt-3">
-        <div>
-          <div className="font-medium text-sm">Metadata backup</div>
-          <p className="mt-1 text-pretty text-muted-foreground text-xs leading-snug">
-            Pins, notes, cooldowns, and per-account overrides. Does not include
-            Steam tokens.
-          </p>
+        <div
+          className="font-medium text-sm"
+          title="Pins, notes, cooldowns and per-account overrides. Steam tokens are not included."
+        >
+          Metadata backup
         </div>
         <div className="flex gap-2">
           <Button onClick={onExportMetadata} size="sm" variant="outline">

@@ -110,13 +110,10 @@ export function SettingsSignIn({
           <label
             className="block font-medium text-sm leading-snug tracking-tight"
             htmlFor={IMPORT_WITHOUT_SIGN_IN_ID}
+            title="Off signs in to the last imported account. On only stores the tokens. Ask chooses each time."
           >
             Import without signing in
           </label>
-          <p className="mt-0.5 text-pretty text-muted-foreground text-xs leading-snug">
-            Off signs into the last imported account. On stores tokens only. Ask
-            chooses each time.
-          </p>
         </div>
         <Select
           items={IMPORT_WITHOUT_SIGN_IN_LABELS}

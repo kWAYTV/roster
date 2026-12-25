@@ -18,7 +18,6 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -218,9 +217,6 @@ export function ImportDialog({
         >
           <DialogHeader>
             <DialogTitle>Import accounts</DialogTitle>
-            <DialogDescription>
-              Paste or drop tokens, one per line. Expired entries are skipped
-            </DialogDescription>
           </DialogHeader>
 
           <DialogBody>

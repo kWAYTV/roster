@@ -73,11 +73,11 @@ export function SettingsUpdates({
         </Button>
       </div>
       <div className="flex items-center justify-between gap-3 border-border border-t pt-3">
-        <div>
-          <div className="font-medium text-sm">Token health</div>
-          <p className="mt-1 text-pretty text-muted-foreground text-xs leading-snug">
-            Decrypt and check refresh tokens without signing in.
-          </p>
+        <div
+          className="font-medium text-sm"
+          title="Checks every saved token without signing in"
+        >
+          Token health
         </div>
         <Button
           disabled={tokenBusy}
@@ -88,11 +88,21 @@ export function SettingsUpdates({
           {tokenBusy ? "Checking…" : "Check tokens"}
         </Button>
       </div>
-      <p className="text-muted-foreground text-xs">
-        {
-          "Global hotkeys: Ctrl+Shift+R show/hide · Ctrl+Shift+L sign in last used. Deep link: roster://signin/<steamid>"
-        }
-      </p>
+      <dl
+        className="grid grid-cols-[1fr_auto] gap-y-1.5 border-border border-t pt-3 text-xs"
+        title="Links like roster://signin/<steamid> also sign in"
+      >
+        <dt className="text-muted-foreground">Show or hide Roster</dt>
+        <dd>
+          <kbd className="font-mono">Ctrl Shift R</kbd>
+        </dd>
+        <dt className="text-muted-foreground">
+          Sign in to the last used account
+        </dt>
+        <dd>
+          <kbd className="font-mono">Ctrl Shift L</kbd>
+        </dd>
+      </dl>
     </TabsContent>
   );
 }

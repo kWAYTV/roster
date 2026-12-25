@@ -36,7 +36,7 @@ const FILTERS: { id: RosterFilter; label: string }[] = [
   { id: "tagged", label: "Tagged" },
   { id: "cooldown", label: "On cooldown" },
   { id: "expiring", label: "Expiring soon" },
-  { id: "expired", label: "Expired JWT" },
+  { id: "expired", label: "Expired token" },
   { id: "online", label: "Online" },
   { id: "offline", label: "Offline" },
 ];

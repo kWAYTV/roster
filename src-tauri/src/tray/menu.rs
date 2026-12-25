@@ -101,7 +101,7 @@ fn cooldown_suffix(meta: &AccountMetadata) -> String {
     if meta.cooldown_until <= now {
         return String::new();
     }
-    format!(" · {}", format_remaining(meta.cooldown_until - now))
+    format!(" ({})", format_remaining(meta.cooldown_until - now))
 }
 
 fn format_remaining(seconds: u64) -> String {

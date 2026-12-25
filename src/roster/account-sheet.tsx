@@ -235,16 +235,18 @@ function AccountSheetForm({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="account-tags">Tags</Label>
+            <Label
+              htmlFor="account-tags"
+              title="Separate tags with commas. Search for one with #tag."
+            >
+              Tags
+            </Label>
             <Input
               id="account-tags"
               onChange={handleTagChange}
               placeholder="smurf, main, banned"
               value={tagValue}
             />
-            <p className="text-muted-foreground text-xs">
-              Comma-separated. Search with #tag.
-            </p>
           </div>
         </TabsContent>
 
@@ -252,9 +254,6 @@ function AccountSheetForm({
           className="flex min-h-0 flex-col gap-3.5 overflow-y-auto pt-4"
           value="sign-in"
         >
-          <p className="text-muted-foreground text-xs">
-            Inherit uses global settings.
-          </p>
           <OverrideTriField
             label="Always invisible"
             onChange={setInvisible}

@@ -23,7 +23,7 @@ export function liveJwtExpiresIn(
 /** Short JWT expiry label for row badges (seconds remaining; -1 = expired). */
 export function formatJwtExpiry(expiresIn: number): string {
   if (expiresIn < 0) {
-    return "JWT expired";
+    return "Token expired";
   }
   if (expiresIn === 0) {
     return "";

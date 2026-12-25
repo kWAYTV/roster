@@ -39,8 +39,8 @@ export function useExport(requireConfirm: boolean) {
       const skipped = steamids.length - lines.length;
       notify(
         skipped
-          ? `Copied ${lines.length} · ${skipped} missing · clears in 30s`
-          : `Copied ${lines.length} · clears in 30s`
+          ? `Copied ${lines.length}, ${skipped} had no token. Clears in 30s`
+          : `Copied ${lines.length}. Clears in 30s`
       );
     } catch (cause) {
       notify(String(cause), "error");
@@ -114,7 +114,7 @@ export function useExport(requireConfirm: boolean) {
     }
     try {
       await writeClipboard(account.account_name);
-      notify("Copied · clears in 30s");
+      notify("Copied username. Clears in 30s");
     } catch (cause) {
       notify(String(cause), "error");
     }
@@ -126,7 +126,7 @@ export function useExport(requireConfirm: boolean) {
     }
     try {
       await writeClipboard(account.steamid);
-      notify("Copied SteamID · clears in 30s");
+      notify("Copied SteamID. Clears in 30s");
     } catch (cause) {
       notify(String(cause), "error");
     }

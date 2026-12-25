@@ -19,7 +19,7 @@ export const SIGN_IN_SETTINGS: BoolSetting[] = [
   {
     description: "Pause active downloads right after signing in",
     key: "cancel_downloads_on_login",
-    label: "Cancel downloads on login",
+    label: "Cancel downloads on sign-in",
   },
   {
     description: "Start Steam in the background after sign-in",
@@ -29,7 +29,7 @@ export const SIGN_IN_SETTINGS: BoolSetting[] = [
   {
     description: "Turn off friend online and message notifications",
     key: "mute_notifications_on_login",
-    label: "Mute notifications on login",
+    label: "Mute notifications on sign-in",
   },
   {
     description: "Start Counter-Strike 2 after Steam opens",
@@ -65,7 +65,7 @@ export const APP_SETTINGS: BoolSetting[] = [
   },
   {
     description:
-      "When a cooldown ends, sign into that account automatically (picks the most recently used if several finish together)",
+      "When a cooldown ends, sign in to that account. If several end together, the most recently used one wins.",
     key: "auto_sign_in_on_cooldown",
     label: "Auto sign-in when cooldown ends",
   },

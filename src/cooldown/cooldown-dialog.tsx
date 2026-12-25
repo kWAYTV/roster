@@ -5,14 +5,12 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/ui/primitives/dialog";
 import {
   type DurationParts,
-  formatDuration,
   joinDuration,
   SECONDS_PER_DAY,
   SECONDS_PER_HOUR,
@@ -157,9 +155,6 @@ export function CooldownDialog({
       <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>Custom cooldown</DialogTitle>
-          <DialogDescription>
-            Days, hours and minutes add up. Quick-add buttons stack on top.
-          </DialogDescription>
         </DialogHeader>
         <DialogBody>
           <div className="grid grid-cols-3 gap-2">
@@ -211,9 +206,7 @@ export function CooldownDialog({
             </Button>
           </div>
           <p className="text-muted-foreground text-xs tabular-nums">
-            {valid
-              ? `${formatDuration(seconds)} · ends ${endsAt}`
-              : "Enter a duration"}
+            {valid ? `Ends ${endsAt}` : "Enter a duration"}
           </p>
         </DialogBody>
         <DialogFooter>
