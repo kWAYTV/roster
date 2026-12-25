@@ -57,7 +57,7 @@ function AccountRowView({
   status,
   warnJwtDays,
 }: AccountRowProps) {
-  const { onOpen, onSelect, onSignIn, onOpenProfile } = actions;
+  const { onSelect, onSignIn, onOpenProfile } = actions;
   const name = streamer ? `Account ${index + 1}` : account.display_name;
   const login = streamer ? STREAMER_MASK : visibleAccountName(account);
   const game = status?.state === "in-game" ? status.game : "";
@@ -73,16 +73,11 @@ function AccountRowView({
     [targets]
   );
 
-  // Ctrl+click builds a selection; a plain click opens the account.
   const handleSelect = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
-      if (event.ctrlKey || event.metaKey) {
-        onSelect(account, true);
-      } else {
-        onOpen(account);
-      }
+      onSelect(account, event.ctrlKey || event.metaKey);
     },
-    [account, onOpen, onSelect]
+    [account, onSelect]
   );
 
   // Right-click selects the row, but keeps a multi-selection it belongs to.
@@ -94,6 +89,10 @@ function AccountRowView({
     },
     [account, onSelect, selected]
   );
+
+  const handleDoubleClick = useCallback(() => {
+    onSignIn(account.steamid);
+  }, [account.steamid, onSignIn]);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -168,6 +167,7 @@ function AccountRowView({
           aria-pressed={selected}
           className={styles.selectHit}
           onClick={handleSelect}
+          onDoubleClick={handleDoubleClick}
           onKeyDown={handleKeyDown}
           type="button"
         >

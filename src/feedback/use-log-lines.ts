@@ -5,7 +5,7 @@ import { commands } from "../platform/invoke";
 const POLL_MS = 2000;
 const MAX_LINES = 400;
 
-/// Poll backend logs while the activity view is open.
+/// Poll backend logs while the activity dialog is open.
 export function useLogLines(): string[] {
   const [lines, setLines] = useState<string[]>([]);
 

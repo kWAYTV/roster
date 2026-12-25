@@ -1,36 +1,34 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { isCooldownActive, nowSeconds } from "../cooldown/cooldown";
 import { useCooldown } from "../cooldown/use-cooldown";
 import { useNow } from "../cooldown/use-now";
 import { Cs2MenuProvider, cs2Sources } from "../cs2/cs2-menu";
+import { LoadoutDialog } from "../cs2/loadout-dialog";
 import { useCs2 } from "../cs2/use-cs2";
 import { useExport } from "../export/use-export";
+import { ActivityDialog } from "../feedback/activity-dialog";
 import { notify } from "../feedback/status";
 import { useForget } from "../forget/use-forget";
 import { ClipboardImportButton } from "../intake/clipboard-import-button";
 import { useSignIn } from "../login/use-login";
-import { commands } from "../platform/invoke";
+import { commands, type SetupSteps } from "../platform/invoke";
 import { useMetadataBackup } from "../preferences/use-metadata-backup";
 import { usePreferences } from "../preferences/use-preferences";
 import type { AccountView } from "../roster/account";
 import type { AccountRowActions } from "../roster/account-row-actions";
 import { liveJwtExpiresIn } from "../roster/jwt-label";
 import { RosterList } from "../roster/roster-list";
+import { SelectionMenu } from "../roster/selection-menu";
+import { useAccountEditors } from "../roster/use-account-editors";
 import { useAccountMeta } from "../roster/use-account-meta";
 import { useRoster } from "../roster/use-roster";
-import type { StatusMap } from "../status/status";
+import { SetupDialog } from "../setup/setup-dialog";
+import { BuyDialog } from "../shop/buy-dialog";
 import { useStatus } from "../status/use-status";
 import { useTheme } from "../theme/use-theme";
 import { useEnterStagger } from "../ui/widgets/use-enter-stagger";
 import { useUpdater } from "../updater/use-updater";
-import { BackProvider, Page } from "../workspace/pane";
-import { SelectionBar } from "../workspace/selection-bar";
-import {
-  type AccountTab,
-  type Route,
-  useWorkspace,
-} from "../workspace/workspace";
 import { CommandPalette } from "./command-palette";
 import { ShellDialogs } from "./dialogs";
 import { ErrorStatusGate } from "./error-status-gate";
@@ -38,7 +36,6 @@ import { filterAccounts, sortAccounts } from "./filter-accounts";
 import { Footer } from "./footer";
 import { JwtWarningGate } from "./jwt-warning-gate";
 import styles from "./shell.module.css";
-import { ShellPage } from "./shell-page";
 import { Toolbar } from "./toolbar";
 import { useRosterView } from "./use-roster-view";
 import { useSelection } from "./use-selection";
@@ -69,6 +66,7 @@ export function App() {
   } = useAccountMeta();
   const { exportBackup, importBackup } = useMetadataBackup();
   const {
+    exportCountFor,
     copyExport,
     exportFile,
     copyUsername,
@@ -79,7 +77,25 @@ export function App() {
   } = useExport(!preferences.streamer_mode);
   const { busy, currentVersion, checkForUpdate } = useUpdater();
   const { applyLoadout, clearWorkshop, copySettings, setUp } = useCs2();
-  const { back, openAccount, route, togglePage } = useWorkspace();
+  const [setupTargets, setSetupTargets] = useState<string[]>([]);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const openActivity = useCallback(() => setActivityOpen(true), []);
+  const closeActivity = useCallback(() => setActivityOpen(false), []);
+  const closeSetup = useCallback(() => setSetupTargets([]), []);
+  const [loadoutTargets, setLoadoutTargets] = useState<string[] | null>(null);
+  const [buyOpen, setBuyOpen] = useState(false);
+  const openLoadout = useCallback(() => {
+    setLoadoutTargets([]);
+  }, []);
+  const closeLoadout = useCallback(() => {
+    setLoadoutTargets(null);
+  }, []);
+  const openBuy = useCallback(() => {
+    setBuyOpen(true);
+  }, []);
+  const closeBuy = useCallback(() => {
+    setBuyOpen(false);
+  }, []);
   const {
     selectedIds,
     selectAccount,
@@ -89,7 +105,7 @@ export function App() {
   } = useSelection();
   const { filter, sort, groupByTag, setFilter, setSort, toggleGroupByTag } =
     useRosterView();
-  // Coarse shell clock: token and last-used labels and filters. Cooldowns tick themselves.
+  // Coarse shell clock: JWT/last-used labels and filters. Cooldown badges tick themselves.
   const now = useNow(30_000);
   const {
     ui,
@@ -98,6 +114,8 @@ export function App() {
     setQuery,
     openImport,
     closeImport,
+    openSettings,
+    closeSettings,
     askRemove,
     closeRemove,
     askCooldownSignIn,
@@ -107,6 +125,13 @@ export function App() {
     setCommandOpen,
     toggleCommand,
   } = useShellUi();
+  const {
+    target: detailTarget,
+    openNote,
+    openOverrides,
+    close: closeDetail,
+    setTab: setDetailTab,
+  } = useAccountEditors();
 
   const clock = now || nowSeconds();
 
@@ -125,8 +150,8 @@ export function App() {
     }
   }, [closeSearch, ui.query]);
 
-  // Tick token time down from the last list snapshot so expiry labels flip
-  // without waiting for another accounts-changed refresh.
+  // Tick JWT remaining time down from the last list snapshot so expiry badges
+  // flip without waiting for another accounts-changed refresh.
   const accountsLive = useMemo(
     () =>
       accounts.map((account) => ({
@@ -138,6 +163,14 @@ export function App() {
         ),
       })),
     [accounts, clock, listedAt]
+  );
+
+  const detailAccount = useMemo(
+    () =>
+      accountsLive.find(
+        (account) => account.steamid === detailTarget?.steamid
+      ) ?? null,
+    [accountsLive, detailTarget]
   );
 
   const filtered = useMemo(() => {
@@ -160,28 +193,16 @@ export function App() {
     ui.query,
   ]);
 
-  const selectedAccounts = useMemo(
-    () => filtered.filter((account) => selectedIds.has(account.steamid)),
-    [filtered, selectedIds]
-  );
-
-  // The account whose page is open, if any.
-  const focused = useMemo(
-    () =>
-      route.view === "account"
-        ? (accountsLive.find((account) => account.steamid === route.steamid) ??
-          null)
-        : null,
-    [accountsLive, route]
-  );
-
-  // Keyboard actions apply to the open account, or else to the selection.
-  const targetIds = useMemo(() => {
-    if (focused) {
-      return new Set([focused.steamid]);
+  const visibleSelectedIds = useMemo(() => {
+    const visible = new Set(filtered.map((account) => account.steamid));
+    const next = new Set<string>();
+    for (const id of selectedIds) {
+      if (visible.has(id)) {
+        next.add(id);
+      }
     }
-    return new Set(selectedAccounts.map((account) => account.steamid));
-  }, [focused, selectedAccounts]);
+    return next;
+  }, [filtered, selectedIds]);
 
   const requestSignIn = useCallback(
     (steamid: string, forceInvisible = false) => {
@@ -230,33 +251,24 @@ export function App() {
     [patchAccount, setPinned]
   );
 
-  const openAccountTab = useCallback(
-    (account: AccountView, tab: AccountTab = "overview") => {
-      clearSelection();
-      openAccount(account.steamid, tab);
+  const handleSaveNote = useCallback(
+    (note: string) => {
+      if (!detailTarget) {
+        return;
+      }
+      setNote(detailTarget.steamid, note);
     },
-    [clearSelection, openAccount]
-  );
-  const handleOpen = useCallback(
-    (account: AccountView) => openAccountTab(account),
-    [openAccountTab]
-  );
-  const openNotes = useCallback(
-    (account: AccountView) => openAccountTab(account, "notes"),
-    [openAccountTab]
-  );
-  const openOverrides = useCallback(
-    (account: AccountView) => openAccountTab(account, "sign-in"),
-    [openAccountTab]
+    [detailTarget, setNote]
   );
 
-  const edits = useMemo(
-    () => ({
-      onSaveNote: setNote,
-      onSaveOverrides: setOverrides,
-      onSaveTags: setTags,
-    }),
-    [setNote, setOverrides, setTags]
+  const handleSaveTags = useCallback(
+    (tags: string[]) => {
+      if (!detailTarget) {
+        return;
+      }
+      setTags(detailTarget.steamid, tags);
+    },
+    [detailTarget, setTags]
   );
 
   const handleSelectAll = useCallback(() => {
@@ -268,13 +280,14 @@ export function App() {
   }, [filtered, invertSelection]);
 
   const requestRemoveSelection = useCallback(() => {
-    const targets = accountsLive.filter((account) =>
-      targetIds.has(account.steamid)
+    const selected = filtered.filter((account) =>
+      visibleSelectedIds.has(account.steamid)
     );
-    if (targets.length > 0) {
-      askRemove(targets);
+    if (selected.length === 0) {
+      return;
     }
-  }, [askRemove, accountsLive, targetIds]);
+    askRemove(selected);
+  }, [askRemove, filtered, visibleSelectedIds]);
 
   const rowActions = useMemo<AccountRowActions>(
     () => ({
@@ -284,10 +297,9 @@ export function App() {
       onCopySteamId: copySteamId,
       onCopyUsername: copyUsername,
       onCustomCooldown: askBulkCooldown,
-      onEditDetails: openNotes,
+      onEditDetails: openNote,
       onEditOverrides: openOverrides,
       onExportFile: exportFile,
-      onOpen: handleOpen,
       onOpenProfile: openProfile,
       onPin: setPinnedMany,
       onReimport: handleReimport,
@@ -304,10 +316,9 @@ export function App() {
       copySteamId,
       copyUsername,
       exportFile,
-      handleOpen,
       handleReimport,
       handleTogglePin,
-      openNotes,
+      openNote,
       openOverrides,
       openProfile,
       requestSignIn,
@@ -317,58 +328,40 @@ export function App() {
     ]
   );
 
-  const openSettings = useCallback(() => togglePage("settings"), [togglePage]);
-  const openBuy = useCallback(() => togglePage("buy"), [togglePage]);
-  const openSelection = useCallback(
-    () => togglePage("selection"),
-    [togglePage]
-  );
-  const toggleActivity = useCallback(
-    () => togglePage("activity"),
-    [togglePage]
-  );
-  const openLoadout = useCallback(() => {
-    const account = focused ?? accountsLive.find((a) => a.most_recent);
-    if (account) {
-      openAccountTab(account, "cs2");
-    }
-  }, [accountsLive, focused, openAccountTab]);
-  const handleQuery = useCallback(
-    (query: string) => {
-      setQuery(query);
-      back();
-    },
-    [back, setQuery]
-  );
-  // Esc leaves a page before it clears a selection.
-  const handleBack = useCallback(() => {
-    if (route.view === "list") {
-      return false;
-    }
-    back();
-    return true;
-  }, [back, route.view]);
-
   useShellEvents({ openImport });
   useShellShortcuts({
     clearSelection,
     closeSearch: dismissSearch,
     commandOpen: ui.commandOpen,
-    onBack: handleBack,
     onInvertSelection: handleInvertSelection,
     onSelectAll: handleSelectAll,
     openSearch: focusSearch,
     requestRemoveSelection,
     requestSignIn,
     searchOpen: ui.searchOpen,
-    selectedIds: targetIds,
+    selectedIds: visibleSelectedIds,
     toggleCommand,
   });
+
+  const selectedAccounts = useMemo(
+    () => filtered.filter((account) => visibleSelectedIds.has(account.steamid)),
+    [filtered, visibleSelectedIds]
+  );
+
+  const selectedSteamids = useMemo(
+    () => selectedAccounts.map((account) => account.steamid),
+    [selectedAccounts]
+  );
 
   const countLabel =
     filtered.length === accounts.length
       ? `${accounts.length}`
       : `${filtered.length}/${accounts.length}`;
+
+  const exportCountForFiltered = useCallback(
+    (steamids: string[]) => exportCountFor(accountsLive, steamids),
+    [accountsLive, exportCountFor]
+  );
 
   const handleCheckForUpdates = useCallback(() => {
     checkForUpdate(true).catch(() => undefined);
@@ -405,21 +398,24 @@ export function App() {
 
   const cs2Menu = useMemo(
     () => ({
-      onApplyLoadout: applyLoadout,
+      onApplyLoadout: setLoadoutTargets,
       onClearWorkshop: clearWorkshop,
       onCopySettings: copySettings,
-      onSetUp: setUp,
+      onSetUp: setSetupTargets,
       sources: cs2Sources(accountsLive),
       streamer: preferences.streamer_mode,
     }),
-    [
-      accountsLive,
-      applyLoadout,
-      clearWorkshop,
-      copySettings,
-      preferences.streamer_mode,
-      setUp,
-    ]
+    [accountsLive, clearWorkshop, copySettings, preferences.streamer_mode]
+  );
+
+  const runSetup = useCallback(
+    async (steamids: string[], steps: SetupSteps, thenSignIn: boolean) => {
+      const ok = await setUp(steamids, steps);
+      if (ok && thenSignIn && steamids[0]) {
+        requestSignIn(steamids[0]);
+      }
+    },
+    [requestSignIn, setUp]
   );
 
   const frameRef = useRef<HTMLDivElement>(null);
@@ -431,48 +427,11 @@ export function App() {
     y: 0,
   });
 
-  const focusedIndex = accountsLive.findIndex(
-    (account) => account.steamid === focused?.steamid
-  );
-
-  const openTab = useCallback(
-    (tab: AccountTab) => {
-      if (focused) {
-        openAccount(focused.steamid, tab);
-      }
-    },
-    [focused, openAccount]
-  );
-
-  const page = (
-    <ShellPage
-      account={openAccountView(focused, route, pending, statuses, focusedIndex)}
-      actions={rowActions}
-      clock={clock}
-      currentVersion={currentVersion}
-      edits={edits}
-      onChangePreference={setPreference}
-      onCheckForUpdates={handleCheckForUpdates}
-      onClearNotes={clearNotesMany}
-      onClearSelection={clearSelection}
-      onExportMetadata={exportBackup}
-      onImportMetadata={importBackup}
-      onPatchPreferences={patchPreferences}
-      onTab={openTab}
-      preferences={preferences}
-      route={route}
-      selected={selectedAccounts}
-      updateBusy={busy}
-    />
-  );
-  const onList = showsList(route, focused, selectedAccounts.length);
-
   return (
     <Cs2MenuProvider value={cs2Menu}>
       <div className={styles.app} ref={frameRef}>
         <Toolbar
           accountCount={accounts.length}
-          activeView={route.view}
           clipboardImport={
             <ClipboardImportButton
               importWithoutSignIn={preferences.import_without_sign_in}
@@ -488,7 +447,7 @@ export function App() {
           onOpenImport={openImport}
           onOpenSearch={openSearch}
           onOpenSettings={openSettings}
-          onQueryChange={handleQuery}
+          onQueryChange={setQuery}
           onSearchBlur={handleSearchBlur}
           onSelectAll={handleSelectAll}
           onSort={setSort}
@@ -496,55 +455,47 @@ export function App() {
           query={ui.query}
           searchOpen={ui.searchOpen}
           searchRef={searchRef}
+          selectionMenu={
+            <SelectionMenu
+              exportCount={exportCountForFiltered(selectedSteamids)}
+              onClear={clearSelection}
+              onClearCooldown={clearMany}
+              onClearNotes={clearNotesMany}
+              onCooldown={startMany}
+              onCopyExport={copyExport}
+              onCustomCooldown={askBulkCooldown}
+              onExportFile={exportFile}
+              onPin={setPinnedMany}
+              onRemove={askRemove}
+              selected={selectedAccounts}
+            />
+          }
           sort={sort}
         />
 
-        <BackProvider value={back}>
-          {onList ? (
-            <>
-              <main className={styles.main}>
-                <RosterList
-                  accounts={filtered}
-                  actions={rowActions}
-                  emptyHint={
-                    accounts.length > 0
-                      ? "Try another filter or clear the search"
-                      : "Import a refresh token or buy accounts"
-                  }
-                  emptyTitle={
-                    accounts.length > 0 ? "No matches" : "No accounts yet"
-                  }
-                  groupByTag={groupByTag}
-                  loading={loading}
-                  now={clock}
-                  onImport={accounts.length > 0 ? undefined : openImport}
-                  pending={pending}
-                  selectedIds={selectedIds}
-                  statuses={statuses}
-                  streamer={preferences.streamer_mode}
-                  warnJwtDays={preferences.warn_jwt_expiry_days}
-                />
-              </main>
-              {selectedAccounts.length > 0 ? (
-                <SelectionBar
-                  count={selectedAccounts.length}
-                  onClear={clearSelection}
-                  onOpen={openSelection}
-                />
-              ) : null}
-            </>
-          ) : (
-            <Page key={route.view === "account" ? route.steamid : route.view}>
-              {page}
-            </Page>
-          )}
-        </BackProvider>
+        <main className={styles.main}>
+          <RosterList
+            accounts={filtered}
+            actions={rowActions}
+            emptyHint={
+              accounts.length > 0
+                ? "Try another filter or clear the search"
+                : "Import a refresh token to get started"
+            }
+            emptyTitle={accounts.length > 0 ? "No matches" : "No accounts yet"}
+            groupByTag={groupByTag}
+            loading={loading}
+            now={clock}
+            onImport={accounts.length === 0 ? openImport : undefined}
+            pending={pending}
+            selectedIds={visibleSelectedIds}
+            statuses={statuses}
+            streamer={preferences.streamer_mode}
+            warnJwtDays={preferences.warn_jwt_expiry_days}
+          />
+        </main>
 
-        <Footer
-          activityOpen={route.view === "activity"}
-          currentVersion={currentVersion}
-          onToggleActivity={toggleActivity}
-        />
+        <Footer currentVersion={currentVersion} onOpenActivity={openActivity} />
 
         {error ? <ErrorStatusGate key={error} message={error} /> : null}
         {!loading &&
@@ -572,57 +523,52 @@ export function App() {
         <ShellDialogs
           bulkCooldownIds={ui.bulkCooldownIds}
           cooldownTarget={ui.cooldownTarget}
+          currentVersion={currentVersion}
+          detailAccount={detailAccount}
+          detailTab={detailTarget?.tab ?? "account"}
           importOpen={ui.importOpen}
           importPrefill={ui.importPrefill}
           importSession={ui.importSession}
           onCancelExport={cancelExport}
+          onChangePreference={setPreference}
+          onCheckForUpdates={handleCheckForUpdates}
           onCloseBulkCooldown={closeBulkCooldown}
           onCloseCooldown={closeCooldown}
+          onCloseDetail={closeDetail}
           onCloseImport={closeImport}
           onCloseRemove={closeRemove}
+          onCloseSettings={closeSettings}
           onConfirmCooldownSignIn={handleConfirmCooldownSignIn}
           onConfirmExport={handleConfirmExport}
           onConfirmRemove={handleConfirmRemove}
+          onDetailTabChange={setDetailTab}
+          onExportMetadata={exportBackup}
+          onImportMetadata={importBackup}
+          onPatchPreferences={patchPreferences}
+          onSaveNote={handleSaveNote}
+          onSaveOverrides={setOverrides}
+          onSaveTags={handleSaveTags}
           onStartBulkCooldown={handleStartBulkCooldown}
           pendingExport={pendingExport}
           preferences={preferences}
           removeTargets={ui.removeTargets}
+          settingsOpen={ui.settingsOpen}
+          updateBusy={busy}
         />
+        <LoadoutDialog
+          onApply={applyLoadout}
+          onClose={closeLoadout}
+          open={loadoutTargets !== null}
+          targets={loadoutTargets ?? []}
+        />
+        <BuyDialog onClose={closeBuy} open={buyOpen} />
+        <SetupDialog
+          onClose={closeSetup}
+          onRun={runSetup}
+          steamids={setupTargets}
+        />
+        <ActivityDialog onClose={closeActivity} open={activityOpen} />
       </div>
     </Cs2MenuProvider>
   );
-}
-
-/// The list shows unless the route names a page that has something to show.
-function showsList(
-  route: Route,
-  focused: AccountView | null,
-  selectedCount: number
-): boolean {
-  if (route.view === "account") {
-    return focused === null;
-  }
-  if (route.view === "selection") {
-    return selectedCount === 0;
-  }
-  return route.view === "list";
-}
-
-function openAccountView(
-  focused: AccountView | null,
-  route: Route,
-  pending: string | null,
-  statuses: StatusMap,
-  index: number
-) {
-  if (!focused) {
-    return null;
-  }
-  return {
-    account: focused,
-    busy: pending === focused.steamid,
-    index: Math.max(index, 0),
-    status: statuses[focused.steamid],
-    tab: route.view === "account" ? route.tab : ("overview" as const),
-  };
 }

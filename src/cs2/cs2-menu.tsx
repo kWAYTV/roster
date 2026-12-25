@@ -7,7 +7,6 @@ import {
   useMemo,
 } from "react";
 
-import type { SetupSteps } from "@/platform/invoke";
 import type { AccountView } from "@/roster/account";
 import { IconSubTrigger } from "@/roster/menu-icon-item";
 import { CrosshairIcon } from "@/ui/icons/crosshair";
@@ -20,12 +19,12 @@ import {
 } from "@/ui/primitives/context-menu";
 
 export interface Cs2MenuActions {
-  /** Apply the saved loadout to these accounts. */
+  /** Open the loadout editor, applying to these accounts on save. */
   onApplyLoadout: (steamids: string[]) => void;
   onClearWorkshop: (steamids: string[]) => void;
   onCopySettings: (source: string, target: string) => void;
-  /** Run the chosen setup steps; resolves whether every account succeeded. */
-  onSetUp: (steamids: string[], steps: SetupSteps) => Promise<boolean>;
+  /** Open the setup dialog for these accounts. */
+  onSetUp: (steamids: string[]) => void;
 }
 
 /// An account whose CS2 settings are saved on this PC.
@@ -69,6 +68,9 @@ export function Cs2Submenu({ targets }: { targets: AccountView[] }) {
   // Steam Cloud only takes files for the account that is signed in now.
   const copyTarget = single?.is_autologin ? single : null;
 
+  const setUp = useCallback(() => {
+    state?.onSetUp(steamids);
+  }, [state, steamids]);
   const applyLoadout = useCallback(() => {
     state?.onApplyLoadout(steamids);
   }, [state, steamids]);
@@ -84,7 +86,9 @@ export function Cs2Submenu({ targets }: { targets: AccountView[] }) {
     <ContextMenuSub>
       <IconSubTrigger icon={<CrosshairIcon />}>CS2</IconSubTrigger>
       <ContextMenuSubContent className="w-56">
-        <ContextMenuItem onClick={applyLoadout}>Apply loadout</ContextMenuItem>
+        <ContextMenuItem onClick={setUp}>Set up…</ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem onClick={applyLoadout}>Apply loadout…</ContextMenuItem>
         <ContextMenuItem onClick={clearWorkshop}>
           Clear Workshop subscriptions
         </ContextMenuItem>

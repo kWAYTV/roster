@@ -12,15 +12,12 @@ import { SettingsIcon } from "@/ui/icons/settings";
 import { XIcon } from "@/ui/icons/x";
 import { IconAction } from "@/ui/widgets/icon-action";
 
-import type { Route } from "@/workspace/workspace";
-
 import type { RosterFilter, RosterSort } from "./filter-accounts";
 import styles from "./shell.module.css";
 import { ViewMenu } from "./view-menu";
 
 interface ToolbarProps {
   accountCount: number;
-  activeView: Route["view"];
   clipboardImport?: ReactNode;
   countLabel: string;
   filter: RosterFilter;
@@ -40,6 +37,7 @@ interface ToolbarProps {
   query: string;
   searchOpen: boolean;
   searchRef: RefObject<HTMLInputElement | null>;
+  selectionMenu?: ReactNode;
   sort: RosterSort;
 }
 
@@ -65,7 +63,7 @@ export function Toolbar({
   onToggleGroupByTag,
   onSelectAll,
   onInvertSelection,
-  activeView,
+  selectionMenu,
 }: ToolbarProps) {
   const handleQueryChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -89,6 +87,7 @@ export function Toolbar({
           <span className={styles.count}>{countLabel}</span>
         ) : null}
       </div>
+      {selectionMenu}
 
       {hasAccounts ? (
         <div className={styles.search} data-active={searchOpen || !!query}>
@@ -135,12 +134,11 @@ export function Toolbar({
           variant="ghost"
         />
         <IconAction
-          aria-pressed={activeView === "buy"}
           icon={<CartIcon />}
           label="Buy accounts"
           onClick={onOpenBuy}
           size="icon-sm"
-          variant={activeView === "buy" ? "secondary" : "ghost"}
+          variant="ghost"
         />
         <ViewMenu
           filter={filter}
@@ -154,12 +152,11 @@ export function Toolbar({
           visible={hasAccounts}
         />
         <IconAction
-          aria-pressed={activeView === "settings"}
           icon={<SettingsIcon />}
           label="Settings"
           onClick={onOpenSettings}
           size="icon-sm"
-          variant={activeView === "settings" ? "secondary" : "ghost"}
+          variant="ghost"
         />
       </div>
     </header>

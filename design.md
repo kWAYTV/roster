@@ -55,19 +55,8 @@ breakpoint-gated ones. Type scale is fixed px in `@theme`: 11 / 11.5 / 12 / 13 /
   crossfades to actions (cooldown, sign in) on hover, focus or selection.
 - No bordered chips in rows. Tone carries state: warn = cooldown / expiring, danger = expired / missing.
 - Menus: 28px items, 12px, muted icons, 8px radius, hairline border.
-- Footer 26px: status line · Steam dot · GitHub · mono version.
-
-## Compact navigator (2026-12)
-The window is 460×640 (min 380×480), resizable, one column. The account list
-fills it; everything else is a page that replaces the list, with a back arrow.
-
-- Plain click on a row opens the account page; Enter or the row arrow signs in; Ctrl+click selects.
-- While accounts are selected, a 40px bar under the list shows the count, Clear and Actions (the bulk page).
-- Account page tabs: Overview, Set up, CS2, Notes, Sign-in. Notes and sign-in choices save as you edit.
-- Set up runs the chosen steps (Workshop, friends, loadout) over one sign-in per account. Removing friends always asks first.
-- Settings, Activity (session log) and Buy are pages too. The route lives in the URL hash; Esc goes back to the list.
-- Pages open with a 140ms ease-out fade and 8px slide; going back is instant. Reduced motion drops the slide.
-- Footer: status line, Steam state, Activity toggle, GitHub, version.
+- Footer 26px: status line, Steam dot, Activity, GitHub, mono version. Activity opens the session log in a dialog; there is no log panel.
+- Set up (CS2 submenu and selection menu) opens a dialog of switch rows: Workshop, friends, loadout. Removing friends turns the run button destructive instead of opening a second dialog.
 
 ## Microinteractions stance
 - Silent chrome: feedback lives in the footer status line (errors linger; click to dismiss)
@@ -84,7 +73,7 @@ fills it; everything else is a page that replaces the list, with a back arrow.
 - Rows: avatar · two-line info · trailing meta/actions slot. No leading CTA column, no left accent stripe, no action wells, no filled button per row.
 - Badges: small, sentence case or as-data, hairline border — not UPPERCASE mono chips.
 - List: flat stack with hairline dividers OR 1px gap — no card-in-card.
-- Selection: a bar under the list opens the bulk page. No overlay dock, no toolbar menu.
+- Selection: compact "N selected" menu in the toolbar. No overlay dock.
 - No decorative grids, sheens, or multi-layer hard shadows.
 - Presence: online is a gray/white solid; in-game stays green (semantic). No blue status.
 
