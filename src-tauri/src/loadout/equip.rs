@@ -16,6 +16,7 @@ const WELCOME_WAIT: Duration = Duration::from_secs(20);
 const RECHECK_WAIT: Duration = Duration::from_secs(15);
 const REPLY_WAIT: Duration = Duration::from_secs(8);
 const REPLY_QUIET: Duration = Duration::from_millis(1500);
+const ROUNDS: usize = 3;
 
 /// One game coordinator session at a time keeps a bulk apply from tripping
 /// Steam's sign-in rate limit.
@@ -51,21 +52,28 @@ fn run(session: &mut Session, account_id: u32, loadout: &Loadout) -> Result<Outc
         });
     }
 
-    let change = equipped
-        .cache_version
-        .map_or(1, |version| (version as u32).wrapping_add(1));
-    session.gc_send(CS2_APP, SET_SLOTS, &set_slots_body(&pending, change))?;
-    for update in session.gc_drain(CS2_APP, Instant::now() + REPLY_WAIT, REPLY_QUIET)? {
-        equipped.apply(&update);
-    }
-
-    // Updates can arrive split or not at all; a fresh welcome is the full truth.
-    if !differences(&equipped, &pending).is_empty() {
-        if let Ok(fresh) = coordinator::welcome(session, RECHECK_WAIT) {
-            equipped = Equipped::from_welcome(&fresh, account_id);
+    // A weapon can't move into a slot while it still sits in another one, so
+    // some changes only land after the first batch frees their slot.
+    let mut missed = pending.clone();
+    for _ in 0..ROUNDS {
+        let change = equipped
+            .cache_version
+            .map_or(1, |version| (version as u32).wrapping_add(1));
+        session.gc_send(CS2_APP, SET_SLOTS, &set_slots_body(&missed, change))?;
+        for update in session.gc_drain(CS2_APP, Instant::now() + REPLY_WAIT, REPLY_QUIET)? {
+            equipped.apply(&update);
+        }
+        // Updates can arrive split or not at all; a fresh welcome is the full truth.
+        if !differences(&equipped, &missed).is_empty() {
+            if let Ok(fresh) = coordinator::welcome(session, RECHECK_WAIT) {
+                equipped = Equipped::from_welcome(&fresh, account_id);
+            }
+        }
+        missed = differences(&equipped, &pending);
+        if missed.is_empty() {
+            break;
         }
     }
-    let missed = differences(&equipped, &pending);
     Ok(Outcome {
         changed: pending.len() - missed.len(),
         failed: missed.iter().map(describe).collect(),
