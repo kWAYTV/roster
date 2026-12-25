@@ -46,7 +46,7 @@ pub async fn set_up_accounts(
                 refuse_if_playing(account)?;
             }
             let token = token_for(account)?;
-            let report = setup::run(&account.steamid, &token, steps, &chosen)?;
+            let report = setup::run(&account.steamid, &token, &steps, &chosen)?;
             single = report.summary();
             crate::log::append(format!("Setup for {}: {single}", account.display_name()));
             match report.failed.as_slice() {

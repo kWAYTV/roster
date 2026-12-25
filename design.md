@@ -56,7 +56,7 @@ breakpoint-gated ones. Type scale is fixed px in `@theme`: 11 / 11.5 / 12 / 13 /
 - No bordered chips in rows. Tone carries state: warn = cooldown / expiring, danger = expired / missing.
 - Menus: 28px items, 12px, muted icons, 8px radius, hairline border.
 - Footer 26px: status line, Steam dot, Activity, GitHub, mono version. Activity opens the session log in a dialog; there is no log panel.
-- Set up (CS2 submenu and selection menu) opens a dialog of switch rows: Workshop, friends, loadout. Removing friends turns the run button destructive instead of opening a second dialog.
+- Set up (CS2 submenu and selection menu) opens a dialog of switch rows: Workshop, friends, profile, loadout. Turning on profile shows its fields under the row (blank keeps the current value); the rows scroll and the buttons stay put. Removing friends turns the run button destructive instead of opening a second dialog.
 
 ## Microinteractions stance
 - Silent chrome: feedback lives in the footer status line (errors linger; click to dismiss)

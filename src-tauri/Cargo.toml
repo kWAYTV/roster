@@ -26,6 +26,7 @@ crc32fast = "1.5"
 arboard = "3"
 winreg = "0.56"
 ureq = "3"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif"] }
 tungstenite = { version = "0.30", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
 flate2 = "1"
 sha1_smol = "1"

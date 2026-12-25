@@ -26,6 +26,25 @@ export async function saveTextFile(options: {
   return true;
 }
 
+/** Native picker for one picture. Returns null if cancelled. */
+export async function pickImage(title: string): Promise<string | null> {
+  const path = await open({
+    directory: false,
+    filters: [
+      {
+        extensions: ["jpg", "jpeg", "png", "webp", "bmp", "gif"],
+        name: "Pictures",
+      },
+    ],
+    multiple: false,
+    title,
+  });
+  if (typeof path !== "string" || path.length === 0) {
+    return null;
+  }
+  return path;
+}
+
 /** Native folder picker. Returns null if cancelled. */
 export async function pickDirectory(title: string): Promise<string | null> {
   const path = await open({

@@ -12,9 +12,19 @@ export interface ClassifyResult {
 }
 
 /// Which setup steps to run on an account before it is used.
+/** Blank fields keep what the profile has now. */
+export interface ProfileEdit {
+  avatar: string;
+  clear_name_history: boolean;
+  persona_name: string;
+  real_name: string;
+  summary: string;
+}
+
 export interface SetupSteps {
   friends: boolean;
   loadout: boolean;
+  profile?: ProfileEdit | null;
   workshop: boolean;
 }
 

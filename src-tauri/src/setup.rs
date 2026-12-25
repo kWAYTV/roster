@@ -4,9 +4,10 @@
 use serde::Deserialize;
 
 use crate::loadout::{self, Loadout};
+use crate::profile::{self, Avatar, ProfileEdit};
 use crate::steam_cm::Session;
 
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 pub struct Steps {
     #[serde(default)]
     pub workshop: bool,
@@ -14,11 +15,14 @@ pub struct Steps {
     pub friends: bool,
     #[serde(default)]
     pub loadout: bool,
+    /// Profile changes, when that step is on.
+    #[serde(default)]
+    pub profile: Option<ProfileEdit>,
 }
 
 impl Steps {
-    pub fn any(self) -> bool {
-        self.workshop || self.friends || self.loadout
+    pub fn any(&self) -> bool {
+        self.workshop || self.friends || self.loadout || self.profile.is_some()
     }
 }
 
@@ -33,7 +37,7 @@ pub struct Report {
 pub fn run(
     steamid: &str,
     refresh_token: &str,
-    steps: Steps,
+    steps: &Steps,
     chosen: &Loadout,
 ) -> Result<Report, String> {
     if !steps.any() {
@@ -42,6 +46,14 @@ pub fn run(
     if steps.loadout {
         chosen.validate()?;
     }
+    if let Some(edit) = &steps.profile {
+        edit.validate()?;
+    }
+    // Read the picture before signing in, so a bad file fails fast.
+    let avatar = match &steps.profile {
+        Some(edit) if !edit.avatar.trim().is_empty() => Some(Avatar::load(&edit.avatar)?),
+        _ => None,
+    };
     let steamid64: u64 = steamid
         .parse()
         .map_err(|_| "The SteamID is not a valid number.".to_string())?;
@@ -72,10 +84,23 @@ pub fn run(
             Err(e) => report.failed.push(format!("Friends: {e}")),
         }
     }
+    if let Some(edit) = &steps.profile {
+        match profile::apply(
+            &mut session,
+            refresh_token,
+            steamid64,
+            edit,
+            avatar.as_ref(),
+        ) {
+            Ok(failed) if failed.is_empty() => report.done.push(PROFILE.into()),
+            Ok(failed) => report.failed.extend(failed),
+            Err(e) => report.failed.push(format!("Profile: {e}")),
+        }
+    }
     // Last: it tells Steam the account is playing CS2.
     if steps.loadout {
         match loadout::apply(&mut session, steamid64, chosen) {
-            Ok(o) if o.failed.is_empty() => report.done.push("loadout".into()),
+            Ok(o) if o.failed.is_empty() => report.done.push(LOADOUT.into()),
             Ok(o) => report
                 .failed
                 .push(format!("{} didn't take", o.failed.join(", "))),
@@ -85,6 +110,9 @@ pub fn run(
     Ok(report)
 }
 
+const LOADOUT: &str = "loadout";
+const PROFILE: &str = "profile";
+
 fn count(n: usize, one: &str, many: &str) -> String {
     match n {
         1 => format!("1 {one}"),
@@ -93,27 +121,29 @@ fn count(n: usize, one: &str, many: &str) -> String {
 }
 
 impl Report {
-    /// "Removed 12 friends and 3 Workshop items, applied loadout"
+    /// "Removed 12 friends and 3 Workshop items, updated profile, applied loadout"
     pub fn summary(&self) -> String {
         let removed: Vec<&str> = self
             .done
             .iter()
-            .filter(|item| item.as_str() != "loadout")
             .map(String::as_str)
+            .filter(|item| ![LOADOUT, PROFILE].contains(item))
             .collect();
-        let loadout = self.done.iter().any(|item| item == "loadout");
         let mut parts = Vec::new();
         if !removed.is_empty() {
-            parts.push(format!("Removed {}", removed.join(" and ")));
+            parts.push(format!("removed {}", removed.join(" and ")));
         }
-        if loadout {
-            parts.push(if parts.is_empty() {
-                "Applied loadout".to_string()
-            } else {
-                "applied loadout".to_string()
-            });
+        if self.done.iter().any(|item| item == PROFILE) {
+            parts.push("updated profile".to_string());
         }
-        parts.join(", ")
+        if self.done.iter().any(|item| item == LOADOUT) {
+            parts.push("applied loadout".to_string());
+        }
+        let sentence = parts.join(", ");
+        let mut chars = sentence.chars();
+        chars.next().map_or_else(String::new, |first| {
+            first.to_uppercase().chain(chars).collect()
+        })
     }
 }
 
@@ -140,5 +170,13 @@ mod tests {
             failed: Vec::new(),
         };
         assert_eq!(only_loadout.summary(), "Applied loadout");
+        let profile_and_loadout = Report {
+            done: vec!["profile".into(), "loadout".into()],
+            failed: Vec::new(),
+        };
+        assert_eq!(
+            profile_and_loadout.summary(),
+            "Updated profile, applied loadout"
+        );
     }
 }

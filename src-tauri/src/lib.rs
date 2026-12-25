@@ -20,6 +20,7 @@ mod login;
 mod metadata;
 mod preferences;
 mod presence;
+mod profile;
 #[cfg(windows)]
 mod protocol;
 mod reset;
