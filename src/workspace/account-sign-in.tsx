@@ -107,7 +107,7 @@ export function AccountSignIn({
           CS2 launch options
         </label>
         <Input
-          className="h-7 w-64 font-mono"
+          className="h-7 w-44 font-mono"
           id={OPTIONS_ID}
           onBlur={saveOptions}
           onChange={handleOptions}

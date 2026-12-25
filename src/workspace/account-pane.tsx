@@ -21,7 +21,7 @@ import { SetupSteps } from "./setup-steps";
 import type { AccountTab } from "./workspace";
 import styles from "./workspace.module.css";
 
-const AVATAR_SIZE = 44;
+const AVATAR_SIZE = 32;
 const TAB_LABELS: Record<AccountTab, string> = {
   cs2: "CS2",
   notes: "Notes",
@@ -127,7 +127,7 @@ export function AccountPane({
               variant="ghost"
             />
             <IconAction
-              className="ml-1 min-w-24"
+              className="ml-1.5"
               disabled={busy}
               icon={busy ? <SpinningLoader size={14} /> : <ArrowRightIcon />}
               iconSize={14}
@@ -144,11 +144,11 @@ export function AccountPane({
         title={name}
       />
       <TabsList
-        className={`${styles.tabs} h-9 w-full justify-start`}
+        className={`${styles.tabs} h-8 w-full justify-start`}
         variant="line"
       >
         {TAB_ORDER.map((id) => (
-          <TabsTrigger className="flex-none px-2 text-sm" key={id} value={id}>
+          <TabsTrigger className="flex-none px-1.5 text-sm" key={id} value={id}>
             {TAB_LABELS[id]}
           </TabsTrigger>
         ))}
@@ -209,7 +209,7 @@ function Presence({
     label = "Online";
   }
   return (
-    <span className="flex shrink-0 items-center gap-1.5">
+    <span className="flex min-w-0 items-center gap-1.5 truncate">
       <span
         aria-hidden="true"
         className="size-1.5 rounded-full"
@@ -217,10 +217,7 @@ function Presence({
       />
       {label}
       {signedIn ? (
-        <span
-          className="ml-2.5"
-          title="Steam signs in to this account on this PC"
-        >
+        <span title="Steam signs in to this account on this PC">
           Signed in here
         </span>
       ) : null}
@@ -252,7 +249,7 @@ function Avatar({
     );
   }
   return (
-    <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-muted font-medium text-muted-foreground text-sm shadow-[inset_0_0_0_1px_var(--border)]">
+    <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted font-medium text-muted-foreground text-xs">
       {content}
     </div>
   );

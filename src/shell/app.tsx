@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 import { isCooldownActive, nowSeconds } from "../cooldown/cooldown";
 import { useCooldown } from "../cooldown/use-cooldown";
@@ -19,25 +19,26 @@ import { liveJwtExpiresIn } from "../roster/jwt-label";
 import { RosterList } from "../roster/roster-list";
 import { useAccountMeta } from "../roster/use-account-meta";
 import { useRoster } from "../roster/use-roster";
-import { BuyPane } from "../shop/buy-pane";
+import type { StatusMap } from "../status/status";
 import { useStatus } from "../status/use-status";
 import { useTheme } from "../theme/use-theme";
 import { useEnterStagger } from "../ui/widgets/use-enter-stagger";
 import { useUpdater } from "../updater/use-updater";
-import { AccountPane } from "../workspace/account-pane";
-import { ActivityPane } from "../workspace/activity-pane";
-import { SelectionPane } from "../workspace/selection-pane";
-import { SettingsPane } from "../workspace/settings-pane";
-import { type AccountTab, useWorkspace } from "../workspace/workspace";
-import split from "../workspace/workspace.module.css";
+import { BackProvider, Page } from "../workspace/pane";
+import { SelectionBar } from "../workspace/selection-bar";
+import {
+  type AccountTab,
+  type Route,
+  useWorkspace,
+} from "../workspace/workspace";
 import { CommandPalette } from "./command-palette";
 import { ShellDialogs } from "./dialogs";
-import { EmptyPane } from "./empty-pane";
 import { ErrorStatusGate } from "./error-status-gate";
 import { filterAccounts, sortAccounts } from "./filter-accounts";
 import { Footer } from "./footer";
 import { JwtWarningGate } from "./jwt-warning-gate";
 import styles from "./shell.module.css";
+import { ShellPage } from "./shell-page";
 import { Toolbar } from "./toolbar";
 import { useRosterView } from "./use-roster-view";
 import { useSelection } from "./use-selection";
@@ -78,9 +79,7 @@ export function App() {
   } = useExport(!preferences.streamer_mode);
   const { busy, currentVersion, checkForUpdate } = useUpdater();
   const { applyLoadout, clearWorkshop, copySettings, setUp } = useCs2();
-  const workspace = useWorkspace();
-  const { showAccount, toggleView } = workspace;
-  const [focusId, setFocusId] = useState<string | null>(null);
+  const { back, openAccount, route, togglePage } = useWorkspace();
   const {
     selectedIds,
     selectAccount,
@@ -166,24 +165,22 @@ export function App() {
     [filtered, selectedIds]
   );
 
-  // The pane shows the last clicked account; with nothing clicked yet, the
-  // one Steam last signed in to.
+  // The account whose page is open, if any.
   const focused = useMemo(
     () =>
-      accountsLive.find((account) => account.steamid === focusId) ??
-      accountsLive.find((account) => account.most_recent) ??
-      accountsLive[0] ??
-      null,
-    [accountsLive, focusId]
+      route.view === "account"
+        ? (accountsLive.find((account) => account.steamid === route.steamid) ??
+          null)
+        : null,
+    [accountsLive, route]
   );
-  const multi = selectedAccounts.length > 1;
 
-  // Rows highlight what the pane is about: the selection, or the focused account.
-  const highlightIds = useMemo(() => {
-    if (selectedAccounts.length > 0) {
-      return new Set(selectedAccounts.map((account) => account.steamid));
+  // Keyboard actions apply to the open account, or else to the selection.
+  const targetIds = useMemo(() => {
+    if (focused) {
+      return new Set([focused.steamid]);
     }
-    return focused ? new Set([focused.steamid]) : new Set<string>();
+    return new Set(selectedAccounts.map((account) => account.steamid));
   }, [focused, selectedAccounts]);
 
   const requestSignIn = useCallback(
@@ -233,31 +230,16 @@ export function App() {
     [patchAccount, setPinned]
   );
 
-  // A plain click focuses the account in the pane; Ctrl+click builds a selection.
-  const handleSelect = useCallback(
-    (account: AccountView, additive: boolean) => {
-      if (additive) {
-        // Start a multi-selection from the focused account, as a list view does.
-        if (selectedIds.size === 0 && focused && focused !== account) {
-          selectAccount(focused, false);
-        }
-        selectAccount(account, true);
-        return;
-      }
-      selectAccount(account, false);
-      setFocusId(account.steamid);
-      showAccount();
-    },
-    [focused, selectAccount, selectedIds.size, showAccount]
-  );
-
   const openAccountTab = useCallback(
-    (account: AccountView, tab: AccountTab) => {
-      selectAccount(account, false);
-      setFocusId(account.steamid);
-      showAccount(tab);
+    (account: AccountView, tab: AccountTab = "overview") => {
+      clearSelection();
+      openAccount(account.steamid, tab);
     },
-    [selectAccount, showAccount]
+    [clearSelection, openAccount]
+  );
+  const handleOpen = useCallback(
+    (account: AccountView) => openAccountTab(account),
+    [openAccountTab]
   );
   const openNotes = useCallback(
     (account: AccountView) => openAccountTab(account, "notes"),
@@ -286,13 +268,13 @@ export function App() {
   }, [filtered, invertSelection]);
 
   const requestRemoveSelection = useCallback(() => {
-    const targets = filtered.filter((account) =>
-      highlightIds.has(account.steamid)
+    const targets = accountsLive.filter((account) =>
+      targetIds.has(account.steamid)
     );
     if (targets.length > 0) {
       askRemove(targets);
     }
-  }, [askRemove, filtered, highlightIds]);
+  }, [askRemove, accountsLive, targetIds]);
 
   const rowActions = useMemo<AccountRowActions>(
     () => ({
@@ -305,11 +287,12 @@ export function App() {
       onEditDetails: openNotes,
       onEditOverrides: openOverrides,
       onExportFile: exportFile,
+      onOpen: handleOpen,
       onOpenProfile: openProfile,
       onPin: setPinnedMany,
       onReimport: handleReimport,
       onRemove: askRemove,
-      onSelect: handleSelect,
+      onSelect: selectAccount,
       onSignIn: requestSignIn,
       onTogglePin: handleTogglePin,
     }),
@@ -321,39 +304,64 @@ export function App() {
       copySteamId,
       copyUsername,
       exportFile,
+      handleOpen,
       handleReimport,
-      handleSelect,
       handleTogglePin,
       openNotes,
       openOverrides,
       openProfile,
       requestSignIn,
+      selectAccount,
       setPinnedMany,
       startMany,
     ]
   );
 
-  const openSettings = useCallback(() => toggleView("settings"), [toggleView]);
-  const openBuy = useCallback(() => toggleView("buy"), [toggleView]);
-  const toggleActivity = useCallback(
-    () => toggleView("activity"),
-    [toggleView]
+  const openSettings = useCallback(() => togglePage("settings"), [togglePage]);
+  const openBuy = useCallback(() => togglePage("buy"), [togglePage]);
+  const openSelection = useCallback(
+    () => togglePage("selection"),
+    [togglePage]
   );
-  const openLoadout = useCallback(() => showAccount("cs2"), [showAccount]);
-  const backToAccount = useCallback(() => showAccount(), [showAccount]);
+  const toggleActivity = useCallback(
+    () => togglePage("activity"),
+    [togglePage]
+  );
+  const openLoadout = useCallback(() => {
+    const account = focused ?? accountsLive.find((a) => a.most_recent);
+    if (account) {
+      openAccountTab(account, "cs2");
+    }
+  }, [accountsLive, focused, openAccountTab]);
+  const handleQuery = useCallback(
+    (query: string) => {
+      setQuery(query);
+      back();
+    },
+    [back, setQuery]
+  );
+  // Esc leaves a page before it clears a selection.
+  const handleBack = useCallback(() => {
+    if (route.view === "list") {
+      return false;
+    }
+    back();
+    return true;
+  }, [back, route.view]);
 
   useShellEvents({ openImport });
   useShellShortcuts({
     clearSelection,
     closeSearch: dismissSearch,
     commandOpen: ui.commandOpen,
+    onBack: handleBack,
     onInvertSelection: handleInvertSelection,
     onSelectAll: handleSelectAll,
     openSearch: focusSearch,
     requestRemoveSelection,
     requestSignIn,
     searchOpen: ui.searchOpen,
-    selectedIds: highlightIds,
+    selectedIds: targetIds,
     toggleCommand,
   });
 
@@ -423,65 +431,48 @@ export function App() {
     y: 0,
   });
 
-  const focusedIndex = focused
-    ? accountsLive.findIndex((account) => account.steamid === focused.steamid)
-    : 0;
+  const focusedIndex = accountsLive.findIndex(
+    (account) => account.steamid === focused?.steamid
+  );
 
-  let pane: React.ReactNode = null;
-  if (workspace.view === "settings") {
-    pane = (
-      <SettingsPane
-        currentVersion={currentVersion}
-        onChange={setPreference}
-        onCheckForUpdates={handleCheckForUpdates}
-        onClose={backToAccount}
-        onExportMetadata={exportBackup}
-        onImportMetadata={importBackup}
-        onPatch={patchPreferences}
-        preferences={preferences}
-        updateBusy={busy}
-      />
-    );
-  } else if (workspace.view === "activity") {
-    pane = <ActivityPane onClose={backToAccount} />;
-  } else if (workspace.view === "buy") {
-    pane = <BuyPane onClose={backToAccount} />;
-  } else if (multi) {
-    pane = (
-      <SelectionPane
-        accounts={selectedAccounts}
-        actions={rowActions}
-        onClear={clearSelection}
-        onClearNotes={clearNotesMany}
-        streamer={preferences.streamer_mode}
-      />
-    );
-  } else if (focused) {
-    pane = (
-      <AccountPane
-        account={focused}
-        actions={rowActions}
-        busy={pending === focused.steamid}
-        edits={edits}
-        index={focusedIndex}
-        now={clock}
-        onTab={showAccount}
-        status={statuses[focused.steamid]}
-        streamer={preferences.streamer_mode}
-        tab={workspace.tab}
-        warnJwtDays={preferences.warn_jwt_expiry_days}
-      />
-    );
-  } else if (!loading) {
-    pane = <EmptyPane onBuy={openBuy} onImport={openImport} />;
-  }
+  const openTab = useCallback(
+    (tab: AccountTab) => {
+      if (focused) {
+        openAccount(focused.steamid, tab);
+      }
+    },
+    [focused, openAccount]
+  );
+
+  const page = (
+    <ShellPage
+      account={openAccountView(focused, route, pending, statuses, focusedIndex)}
+      actions={rowActions}
+      clock={clock}
+      currentVersion={currentVersion}
+      edits={edits}
+      onChangePreference={setPreference}
+      onCheckForUpdates={handleCheckForUpdates}
+      onClearNotes={clearNotesMany}
+      onClearSelection={clearSelection}
+      onExportMetadata={exportBackup}
+      onImportMetadata={importBackup}
+      onPatchPreferences={patchPreferences}
+      onTab={openTab}
+      preferences={preferences}
+      route={route}
+      selected={selectedAccounts}
+      updateBusy={busy}
+    />
+  );
+  const onList = showsList(route, focused, selectedAccounts.length);
 
   return (
     <Cs2MenuProvider value={cs2Menu}>
       <div className={styles.app} ref={frameRef}>
         <Toolbar
           accountCount={accounts.length}
-          activeView={workspace.view}
+          activeView={route.view}
           clipboardImport={
             <ClipboardImportButton
               importWithoutSignIn={preferences.import_without_sign_in}
@@ -497,7 +488,7 @@ export function App() {
           onOpenImport={openImport}
           onOpenSearch={openSearch}
           onOpenSettings={openSettings}
-          onQueryChange={setQuery}
+          onQueryChange={handleQuery}
           onSearchBlur={handleSearchBlur}
           onSelectAll={handleSelectAll}
           onSort={setSort}
@@ -508,30 +499,49 @@ export function App() {
           sort={sort}
         />
 
-        <div className={split.split}>
-          <nav aria-label="Accounts" className={split.sidebar}>
-            {loading || accounts.length > 0 ? (
-              <RosterList
-                accounts={filtered}
-                actions={rowActions}
-                emptyHint="Try another filter or clear the search"
-                emptyTitle="No matches"
-                groupByTag={groupByTag}
-                loading={loading}
-                now={clock}
-                pending={pending}
-                selectedIds={highlightIds}
-                statuses={statuses}
-                streamer={preferences.streamer_mode}
-                warnJwtDays={preferences.warn_jwt_expiry_days}
-              />
-            ) : null}
-          </nav>
-          <main className={split.pane}>{pane}</main>
-        </div>
+        <BackProvider value={back}>
+          {onList ? (
+            <>
+              <main className={styles.main}>
+                <RosterList
+                  accounts={filtered}
+                  actions={rowActions}
+                  emptyHint={
+                    accounts.length > 0
+                      ? "Try another filter or clear the search"
+                      : "Import a refresh token or buy accounts"
+                  }
+                  emptyTitle={
+                    accounts.length > 0 ? "No matches" : "No accounts yet"
+                  }
+                  groupByTag={groupByTag}
+                  loading={loading}
+                  now={clock}
+                  onImport={accounts.length > 0 ? undefined : openImport}
+                  pending={pending}
+                  selectedIds={selectedIds}
+                  statuses={statuses}
+                  streamer={preferences.streamer_mode}
+                  warnJwtDays={preferences.warn_jwt_expiry_days}
+                />
+              </main>
+              {selectedAccounts.length > 0 ? (
+                <SelectionBar
+                  count={selectedAccounts.length}
+                  onClear={clearSelection}
+                  onOpen={openSelection}
+                />
+              ) : null}
+            </>
+          ) : (
+            <Page key={route.view === "account" ? route.steamid : route.view}>
+              {page}
+            </Page>
+          )}
+        </BackProvider>
 
         <Footer
-          activityOpen={workspace.view === "activity"}
+          activityOpen={route.view === "activity"}
           currentVersion={currentVersion}
           onToggleActivity={toggleActivity}
         />
@@ -581,4 +591,38 @@ export function App() {
       </div>
     </Cs2MenuProvider>
   );
+}
+
+/// The list shows unless the route names a page that has something to show.
+function showsList(
+  route: Route,
+  focused: AccountView | null,
+  selectedCount: number
+): boolean {
+  if (route.view === "account") {
+    return focused === null;
+  }
+  if (route.view === "selection") {
+    return selectedCount === 0;
+  }
+  return route.view === "list";
+}
+
+function openAccountView(
+  focused: AccountView | null,
+  route: Route,
+  pending: string | null,
+  statuses: StatusMap,
+  index: number
+) {
+  if (!focused) {
+    return null;
+  }
+  return {
+    account: focused,
+    busy: pending === focused.steamid,
+    index: Math.max(index, 0),
+    status: statuses[focused.steamid],
+    tab: route.view === "account" ? route.tab : ("overview" as const),
+  };
 }

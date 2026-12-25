@@ -1,6 +1,19 @@
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
+
+import { ArrowRightIcon } from "@/ui/icons/arrow-right";
+import { IconAction } from "@/ui/widgets/icon-action";
 
 import styles from "./workspace.module.css";
+
+const BackContext = createContext<(() => void) | null>(null);
+
+/// Every page header gets a back button to the account list.
+export const BackProvider = BackContext.Provider;
+
+/// A page: fills the window below the toolbar and slides in when opened.
+export function Page({ children }: { children: ReactNode }) {
+  return <div className={styles.page}>{children}</div>;
+}
 
 export function PaneHead({
   leading,
@@ -13,8 +26,20 @@ export function PaneHead({
   subtitle?: ReactNode;
   title: ReactNode;
 }) {
+  const back = useContext(BackContext);
   return (
     <header className={styles.head}>
+      {back ? (
+        <IconAction
+          className="text-muted-foreground"
+          icon={<ArrowRightIcon className="rotate-180" />}
+          iconSize={15}
+          label="Back to accounts (Esc)"
+          onClick={back}
+          size="icon-sm"
+          variant="ghost"
+        />
+      ) : null}
       {leading}
       <div className={styles.headText}>
         <h2 className={styles.title}>{title}</h2>

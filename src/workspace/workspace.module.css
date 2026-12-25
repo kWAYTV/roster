@@ -1,72 +1,73 @@
-/* Account list on the left, the working pane on the right. */
-.split {
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-  min-height: 0;
-}
-
-.sidebar {
-  min-height: 0;
-  padding: 6px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  border-right: 1px solid var(--border);
-}
-
-.pane {
+/* A page that replaces the account list: one account, settings, activity. */
+.page {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  transition:
+    opacity 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    @starting-style {
+      transform: none;
+    }
+  }
 }
 
 .head {
   display: flex;
   flex-shrink: 0;
-  gap: 14px;
+  gap: 10px;
   align-items: center;
-  min-height: 76px;
-  padding: 16px 24px 12px;
+  min-height: 52px;
+  padding: 8px 10px 8px 6px;
 }
 
 .headText {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
   min-width: 0;
 }
 
 .title {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 18px;
+  font-size: var(--text-lg);
   font-weight: 500;
-  line-height: 24px;
-  letter-spacing: -0.01em;
+  line-height: 20px;
   white-space: nowrap;
 }
 
 .subtitle {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
   min-width: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
+  line-height: 16px;
   color: var(--muted-foreground);
 }
 
 .headActions {
   display: flex;
   flex-shrink: 0;
-  gap: 6px;
+  gap: 2px;
   align-items: center;
 }
 
 .tabs {
   flex-shrink: 0;
-  padding: 0 24px;
+  padding: 0 10px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -74,16 +75,16 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 28px;
+  gap: 18px;
   min-height: 0;
-  padding: 20px 24px 28px;
+  padding: 12px 14px 16px;
   overflow-y: auto;
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .sectionHead {
@@ -91,39 +92,40 @@
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  min-height: 24px;
+  min-height: 22px;
 }
 
 .sectionTitle {
-  font-size: var(--text-md);
+  font-size: var(--text-base);
   font-weight: 500;
+  color: var(--muted-foreground);
 }
 
 .facts {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  row-gap: 2px;
+  grid-template-columns: 84px minmax(0, 1fr);
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--text-base);
 }
 
 .facts dt {
-  padding: 5px 0;
+  padding: 4px 0;
   color: var(--muted-foreground);
 }
 
 .facts dd {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
   min-width: 0;
-  padding: 5px 0;
+  min-height: 26px;
+  padding: 2px 0;
   margin: 0;
 }
 
 .mono {
   font-family: var(--font-mono);
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
 }
 
 .warn {
@@ -134,12 +136,19 @@
   color: var(--destructive);
 }
 
-.empty {
+/* Shown on the list while accounts are selected. */
+.selectionBar {
   display: flex;
-  flex: 1;
-  flex-direction: column;
+  flex-shrink: 0;
   gap: 6px;
   align-items: center;
-  justify-content: center;
-  color: var(--muted-foreground);
+  height: 40px;
+  padding: 0 8px 0 14px;
+  font-size: var(--text-base);
+  border-top: 1px solid var(--border);
+}
+
+.selectionCount {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
 }

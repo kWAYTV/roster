@@ -12,7 +12,7 @@ import { SettingsIcon } from "@/ui/icons/settings";
 import { XIcon } from "@/ui/icons/x";
 import { IconAction } from "@/ui/widgets/icon-action";
 
-import type { View } from "@/workspace/workspace";
+import type { Route } from "@/workspace/workspace";
 
 import type { RosterFilter, RosterSort } from "./filter-accounts";
 import styles from "./shell.module.css";
@@ -20,7 +20,7 @@ import { ViewMenu } from "./view-menu";
 
 interface ToolbarProps {
   accountCount: number;
-  activeView: View;
+  activeView: Route["view"];
   clipboardImport?: ReactNode;
   countLabel: string;
   filter: RosterFilter;

@@ -25,16 +25,12 @@ const KEY_FIELD_ID = "shop-api-key";
 const QUANTITY_FIELD_ID = "shop-quantity";
 const KEYS_PAGE = "https://www.nfa.pub/dashboard";
 
-interface BuyPaneProps {
-  onClose: () => void;
-}
-
 type View =
   | { kind: "loading" }
   | { kind: "key" }
   | { kind: "store"; store: Storefront };
 
-export function BuyPane({ onClose }: BuyPaneProps) {
+export function BuyPane() {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
 
@@ -62,21 +58,16 @@ export function BuyPane({ onClose }: BuyPaneProps) {
     <>
       <PaneHead
         actions={
-          <>
-            {view.kind === "store" ? (
-              <Button
-                disabled={busy}
-                onClick={forgetKey}
-                size="sm"
-                variant="ghost"
-              >
-                Change key
-              </Button>
-            ) : null}
-            <Button disabled={busy} onClick={onClose} size="sm" variant="ghost">
-              Done
+          view.kind === "store" ? (
+            <Button
+              disabled={busy}
+              onClick={forgetKey}
+              size="sm"
+              variant="ghost"
+            >
+              Change key
             </Button>
-          </>
+          ) : null
         }
         subtitle={
           view.kind === "store" ? (
@@ -87,7 +78,7 @@ export function BuyPane({ onClose }: BuyPaneProps) {
         }
         title="Buy accounts"
       />
-      <div className="flex min-h-0 max-w-xl flex-1 flex-col gap-4 overflow-y-auto px-6 pb-8">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3.5 pb-4">
         {view.kind === "loading" ? <StoreSkeleton /> : null}
         {view.kind === "key" ? <KeyForm onSaved={load} /> : null}
         {view.kind === "store" ? (

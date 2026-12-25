@@ -9,14 +9,11 @@ import { Button } from "@/ui/primitives/button";
 import { PaneBody, PaneHead, Section } from "./pane";
 import { SetupSteps } from "./setup-steps";
 
-const AVATAR_STACK = 8;
-
 interface SelectionPaneProps {
   accounts: AccountView[];
   actions: AccountRowActions;
   onClear: () => void;
   onClearNotes: (steamids: string[]) => void;
-  streamer: boolean;
 }
 
 /// What the pane shows when several accounts are selected.
@@ -25,7 +22,6 @@ export function SelectionPane({
   actions,
   onClear,
   onClearNotes,
-  streamer,
 }: SelectionPaneProps) {
   const steamids = useMemo(
     () => accounts.map((account) => account.steamid),
@@ -74,11 +70,10 @@ export function SelectionPane({
     <>
       <PaneHead
         actions={
-          <Button onClick={onClear} size="sm" variant="ghost">
+          <Button onClick={onClear} size="xs" variant="ghost">
             Clear selection
           </Button>
         }
-        leading={<AvatarStack accounts={accounts} streamer={streamer} />}
         title={`${count} accounts selected`}
       />
       <PaneBody>
@@ -162,37 +157,5 @@ export function SelectionPane({
         </div>
       </PaneBody>
     </>
-  );
-}
-
-function AvatarStack({
-  accounts,
-  streamer,
-}: {
-  accounts: AccountView[];
-  streamer: boolean;
-}) {
-  const shown = accounts.slice(0, AVATAR_STACK);
-  return (
-    <div aria-hidden="true" className="flex shrink-0 pl-2">
-      {shown.map((account, index) => (
-        <div
-          className="-ml-2 flex size-8 items-center justify-center overflow-hidden rounded-lg bg-muted text-[10px] text-muted-foreground shadow-[0_0_0_2px_var(--background)]"
-          key={account.steamid}
-        >
-          {!streamer && account.avatar ? (
-            <img
-              alt=""
-              className="size-full object-cover"
-              height={32}
-              src={account.avatar}
-              width={32}
-            />
-          ) : (
-            <span>{streamer ? index + 1 : account.initials}</span>
-          )}
-        </div>
-      ))}
-    </div>
   );
 }

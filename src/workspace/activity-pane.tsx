@@ -1,12 +1,11 @@
 import { useEffect, useRef } from "react";
 
 import { useLogLines } from "@/feedback/use-log-lines";
-import { Button } from "@/ui/primitives/button";
 
 import { PaneHead } from "./pane";
 
 /// Everything Roster did this session, newest at the bottom.
-export function ActivityPane({ onClose }: { onClose: () => void }) {
+export function ActivityPane() {
   const lines = useLogLines();
   const end = useRef<HTMLDivElement>(null);
 
@@ -20,15 +19,8 @@ export function ActivityPane({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <PaneHead
-        actions={
-          <Button onClick={onClose} size="sm" variant="ghost">
-            Done
-          </Button>
-        }
-        title="Activity"
-      />
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+      <PaneHead title="Activity" />
+      <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-4">
         {lines.length === 0 ? (
           <p className="text-muted-foreground text-sm">Nothing yet.</p>
         ) : (

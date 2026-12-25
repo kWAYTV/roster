@@ -8,10 +8,10 @@ import { SettingsPrivacy } from "@/preferences/settings-privacy";
 import { SettingsSignIn } from "@/preferences/settings-sign-in";
 import { SettingsUpdates } from "@/preferences/settings-updates";
 import { useReset } from "@/reset/use-reset";
-import { Button } from "@/ui/primitives/button";
 import { Tabs, TabsList, TabsTrigger } from "@/ui/primitives/tabs";
 
 import { PaneHead } from "./pane";
+import styles from "./workspace.module.css";
 
 const SECTIONS = [
   { id: "sign-in", label: "Sign-in" },
@@ -24,7 +24,6 @@ interface SettingsPaneProps {
   currentVersion: string | null;
   onChange: (key: keyof Preferences, value: boolean) => void;
   onCheckForUpdates: () => void;
-  onClose: () => void;
   onExportMetadata: () => void;
   onImportMetadata: () => void;
   onPatch: (patch: Partial<Preferences>) => void;
@@ -41,7 +40,6 @@ export function SettingsPane({
   onCheckForUpdates,
   onExportMetadata,
   onImportMetadata,
-  onClose,
 }: SettingsPaneProps) {
   const [section, setSection] = useState<string>("sign-in");
   const [resetOpen, setResetOpen] = useState(false);
@@ -61,24 +59,19 @@ export function SettingsPane({
 
   return (
     <>
-      <PaneHead
-        actions={
-          <Button onClick={onClose} size="sm" variant="ghost">
-            Done
-          </Button>
-        }
-        title="Settings"
-      />
+      <PaneHead title="Settings" />
       <Tabs
-        className="min-h-0 flex-1 gap-8 overflow-y-auto px-6 pt-2 pb-8"
+        className="min-h-0 flex-1 gap-0"
         onValueChange={handleSection}
-        orientation="vertical"
         value={section}
       >
-        <TabsList className="sticky top-0 w-36 shrink-0 items-stretch gap-0.5 self-start bg-transparent p-0">
+        <TabsList
+          className={`${styles.tabs} h-8 w-full justify-start`}
+          variant="line"
+        >
           {SECTIONS.map((item) => (
             <TabsTrigger
-              className="h-8 justify-start px-2.5 font-normal data-active:border-transparent data-active:bg-secondary dark:data-active:border-transparent dark:data-active:bg-secondary"
+              className="flex-none px-1.5 text-sm"
               key={item.id}
               value={item.id}
             >
@@ -86,13 +79,13 @@ export function SettingsPane({
             </TabsTrigger>
           ))}
           <TabsTrigger
-            className="mt-3 h-8 justify-start px-2.5 font-normal text-destructive/80 hover:text-destructive data-active:border-transparent data-active:bg-destructive/10 data-active:text-destructive dark:data-active:border-transparent dark:data-active:bg-destructive/10 dark:data-active:text-destructive"
+            className="ml-auto flex-none px-1.5 text-destructive/80 text-sm hover:text-destructive data-active:text-destructive"
             value="danger"
           >
             Reset
           </TabsTrigger>
         </TabsList>
-        <div className="min-w-0 max-w-xl flex-1">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pt-2 pb-4">
           <SettingsSignIn
             onChange={onChange}
             onPatch={onPatch}

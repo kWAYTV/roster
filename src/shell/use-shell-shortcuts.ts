@@ -4,6 +4,8 @@ interface ShellShortcutsOptions {
   clearSelection: () => void;
   closeSearch: () => void;
   commandOpen: boolean;
+  /** Leave the open page; false when already on the list. */
+  onBack: () => boolean;
   onInvertSelection: () => void;
   onSelectAll: () => void;
   openSearch: () => void;
@@ -17,6 +19,7 @@ interface ShellShortcutsOptions {
 export function useShellShortcuts({
   searchOpen,
   commandOpen,
+  onBack,
   selectedIds,
   closeSearch,
   clearSelection,
@@ -33,6 +36,7 @@ export function useShellShortcuts({
         clearSelection,
         closeSearch,
         commandOpen,
+        onBack,
         onInvertSelection,
         onSelectAll,
         openSearch,
@@ -49,6 +53,7 @@ export function useShellShortcuts({
     clearSelection,
     closeSearch,
     commandOpen,
+    onBack,
     onInvertSelection,
     onSelectAll,
     openSearch,
@@ -86,7 +91,7 @@ function handleEscape(
   event: KeyboardEvent,
   options: Pick<
     ShellShortcutsOptions,
-    "searchOpen" | "commandOpen" | "closeSearch" | "clearSelection"
+    "searchOpen" | "commandOpen" | "closeSearch" | "clearSelection" | "onBack"
   >
 ): boolean {
   if (event.key !== "Escape") {
@@ -97,6 +102,9 @@ function handleEscape(
     return true;
   }
   if (options.commandOpen) {
+    return true;
+  }
+  if (options.onBack()) {
     return true;
   }
   options.clearSelection();

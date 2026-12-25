@@ -12,6 +12,8 @@ export interface AccountRowActions {
   onEditDetails: (account: AccountView) => void;
   onEditOverrides: (account: AccountView) => void;
   onExportFile: (steamids: string[]) => void;
+  /** Open the account's page. */
+  onOpen: (account: AccountView) => void;
   onOpenProfile: (steamid: string) => void;
   onPin: (steamids: string[], pinned: boolean) => void;
   onReimport: (account: AccountView) => void;
