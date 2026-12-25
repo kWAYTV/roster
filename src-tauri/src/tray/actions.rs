@@ -49,7 +49,10 @@ fn sign_in(app: &AppHandle, steamid: &str, force_invisible: bool) {
             return;
         };
         match crate::login::sign_in(&account, force_invisible) {
-            Ok(message) => announce(&app, message),
+            Ok(message) => {
+                crate::bridge::cs2::copy_settings_after_sign_in(&app, &account.steamid);
+                announce(&app, message);
+            }
             Err(error) => {
                 crate::log::append(format!("Error: {error}"));
                 let _ = app.emit("status-error", error);

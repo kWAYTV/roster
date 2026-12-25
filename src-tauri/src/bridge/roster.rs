@@ -8,9 +8,16 @@ pub fn list_accounts(app: AppHandle) -> Result<Vec<AccountView>, String> {
     let accounts = crate::roster::list()?;
     schedule_persona_fill(app);
     let autologin = crate::steam_client::autologin_user();
+    let install = crate::steam_client::install_dir().ok();
     Ok(accounts
         .iter()
-        .map(|account| AccountView::from_account(account, autologin.as_deref()))
+        .map(|account| {
+            let mut view = AccountView::from_account(account, autologin.as_deref());
+            view.has_cs2_settings = install
+                .as_deref()
+                .is_some_and(|dir| crate::cs2_settings::has_settings(dir, &account.steamid));
+            view
+        })
         .collect())
 }
 

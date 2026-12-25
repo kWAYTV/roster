@@ -1,8 +1,11 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { isCooldownActive, nowSeconds } from "../cooldown/cooldown";
 import { useCooldown } from "../cooldown/use-cooldown";
 import { useNow } from "../cooldown/use-now";
+import { Cs2MenuProvider, cs2Sources } from "../cs2/cs2-menu";
+import { LoadoutDialog } from "../cs2/loadout-dialog";
+import { useCs2 } from "../cs2/use-cs2";
 import { useExport } from "../export/use-export";
 import { LogPanel } from "../feedback/log-panel";
 import { notify } from "../feedback/status";
@@ -20,6 +23,7 @@ import { SelectionMenu } from "../roster/selection-menu";
 import { useAccountEditors } from "../roster/use-account-editors";
 import { useAccountMeta } from "../roster/use-account-meta";
 import { useRoster } from "../roster/use-roster";
+import { BuyDialog } from "../shop/buy-dialog";
 import { useStatus } from "../status/use-status";
 import { useTheme } from "../theme/use-theme";
 import { useEnterStagger } from "../ui/widgets/use-enter-stagger";
@@ -71,6 +75,21 @@ export function App() {
     cancelExport,
   } = useExport(!preferences.streamer_mode);
   const { busy, currentVersion, checkForUpdate } = useUpdater();
+  const { applyLoadout, clearWorkshop, copySettings } = useCs2();
+  const [loadoutTargets, setLoadoutTargets] = useState<string[] | null>(null);
+  const [buyOpen, setBuyOpen] = useState(false);
+  const openLoadout = useCallback(() => {
+    setLoadoutTargets([]);
+  }, []);
+  const closeLoadout = useCallback(() => {
+    setLoadoutTargets(null);
+  }, []);
+  const openBuy = useCallback(() => {
+    setBuyOpen(true);
+  }, []);
+  const closeBuy = useCallback(() => {
+    setBuyOpen(false);
+  }, []);
   const {
     selectedIds,
     selectAccount,
@@ -371,6 +390,17 @@ export function App() {
     confirmExport().catch(() => undefined);
   }, [confirmExport]);
 
+  const cs2Menu = useMemo(
+    () => ({
+      onApplyLoadout: setLoadoutTargets,
+      onClearWorkshop: clearWorkshop,
+      onCopySettings: copySettings,
+      sources: cs2Sources(accountsLive),
+      streamer: preferences.streamer_mode,
+    }),
+    [accountsLive, clearWorkshop, copySettings, preferences.streamer_mode]
+  );
+
   const frameRef = useRef<HTMLDivElement>(null);
   useEnterStagger(frameRef, {
     duration: 0.18,
@@ -381,130 +411,142 @@ export function App() {
   });
 
   return (
-    <div className={styles.app} ref={frameRef}>
-      <Toolbar
-        accountCount={accounts.length}
-        clipboardImport={
-          <ClipboardImportButton
-            importWithoutSignIn={preferences.import_without_sign_in}
-          />
-        }
-        countLabel={countLabel}
-        filter={filter}
-        groupByTag={groupByTag}
-        onCloseSearch={dismissSearch}
-        onFilter={setFilter}
-        onInvertSelection={handleInvertSelection}
-        onOpenImport={openImport}
-        onOpenSearch={openSearch}
-        onOpenSettings={openSettings}
-        onQueryChange={setQuery}
-        onSearchBlur={handleSearchBlur}
-        onSelectAll={handleSelectAll}
-        onSort={setSort}
-        onToggleGroupByTag={toggleGroupByTag}
-        query={ui.query}
-        searchOpen={ui.searchOpen}
-        searchRef={searchRef}
-        selectionMenu={
-          <SelectionMenu
-            exportCount={exportCountForFiltered(selectedSteamids)}
-            onClear={clearSelection}
-            onClearCooldown={clearMany}
-            onClearNotes={clearNotesMany}
-            onCooldown={startMany}
-            onCopyExport={copyExport}
-            onCustomCooldown={askBulkCooldown}
-            onExportFile={exportFile}
-            onPin={setPinnedMany}
-            onRemove={askRemove}
-            selected={selectedAccounts}
-          />
-        }
-        sort={sort}
-      />
-
-      <main className={styles.main}>
-        <RosterList
-          accounts={filtered}
-          actions={rowActions}
-          emptyHint={
-            accounts.length > 0
-              ? "Try another filter or clear the search"
-              : "Import a refresh token to get started"
+    <Cs2MenuProvider value={cs2Menu}>
+      <div className={styles.app} ref={frameRef}>
+        <Toolbar
+          accountCount={accounts.length}
+          clipboardImport={
+            <ClipboardImportButton
+              importWithoutSignIn={preferences.import_without_sign_in}
+            />
           }
-          emptyTitle={accounts.length > 0 ? "No matches" : "No accounts yet"}
+          countLabel={countLabel}
+          filter={filter}
           groupByTag={groupByTag}
-          loading={loading}
-          now={clock}
-          onImport={accounts.length === 0 ? openImport : undefined}
-          pending={pending}
-          selectedIds={visibleSelectedIds}
-          statuses={statuses}
-          streamer={preferences.streamer_mode}
-          warnJwtDays={preferences.warn_jwt_expiry_days}
+          onCloseSearch={dismissSearch}
+          onFilter={setFilter}
+          onInvertSelection={handleInvertSelection}
+          onOpenBuy={openBuy}
+          onOpenImport={openImport}
+          onOpenSearch={openSearch}
+          onOpenSettings={openSettings}
+          onQueryChange={setQuery}
+          onSearchBlur={handleSearchBlur}
+          onSelectAll={handleSelectAll}
+          onSort={setSort}
+          onToggleGroupByTag={toggleGroupByTag}
+          query={ui.query}
+          searchOpen={ui.searchOpen}
+          searchRef={searchRef}
+          selectionMenu={
+            <SelectionMenu
+              exportCount={exportCountForFiltered(selectedSteamids)}
+              onClear={clearSelection}
+              onClearCooldown={clearMany}
+              onClearNotes={clearNotesMany}
+              onCooldown={startMany}
+              onCopyExport={copyExport}
+              onCustomCooldown={askBulkCooldown}
+              onExportFile={exportFile}
+              onPin={setPinnedMany}
+              onRemove={askRemove}
+              selected={selectedAccounts}
+            />
+          }
+          sort={sort}
         />
-      </main>
 
-      <LogPanel visible={preferences.show_log_panel} />
-      <Footer currentVersion={currentVersion} />
+        <main className={styles.main}>
+          <RosterList
+            accounts={filtered}
+            actions={rowActions}
+            emptyHint={
+              accounts.length > 0
+                ? "Try another filter or clear the search"
+                : "Import a refresh token to get started"
+            }
+            emptyTitle={accounts.length > 0 ? "No matches" : "No accounts yet"}
+            groupByTag={groupByTag}
+            loading={loading}
+            now={clock}
+            onImport={accounts.length === 0 ? openImport : undefined}
+            pending={pending}
+            selectedIds={visibleSelectedIds}
+            statuses={statuses}
+            streamer={preferences.streamer_mode}
+            warnJwtDays={preferences.warn_jwt_expiry_days}
+          />
+        </main>
 
-      {error ? <ErrorStatusGate key={error} message={error} /> : null}
-      {!loading &&
-      accountsLive.length > 0 &&
-      preferences.warn_jwt_expiry_days > 0 ? (
-        <JwtWarningGate
+        <LogPanel visible={preferences.show_log_panel} />
+        <Footer currentVersion={currentVersion} />
+
+        {error ? <ErrorStatusGate key={error} message={error} /> : null}
+        {!loading &&
+        accountsLive.length > 0 &&
+        preferences.warn_jwt_expiry_days > 0 ? (
+          <JwtWarningGate
+            accounts={accountsLive}
+            warnDays={preferences.warn_jwt_expiry_days}
+          />
+        ) : null}
+
+        <CommandPalette
           accounts={accountsLive}
-          warnDays={preferences.warn_jwt_expiry_days}
+          onFilter={setFilter}
+          onOpenBuy={openBuy}
+          onOpenChange={setCommandOpen}
+          onOpenImport={openImport}
+          onOpenLoadout={openLoadout}
+          onOpenSettings={openSettings}
+          onSignIn={requestSignIn}
+          open={ui.commandOpen}
+          streamer={preferences.streamer_mode}
         />
-      ) : null}
 
-      <CommandPalette
-        accounts={accountsLive}
-        onFilter={setFilter}
-        onOpenChange={setCommandOpen}
-        onOpenImport={openImport}
-        onOpenSettings={openSettings}
-        onSignIn={requestSignIn}
-        open={ui.commandOpen}
-        streamer={preferences.streamer_mode}
-      />
-
-      <ShellDialogs
-        bulkCooldownIds={ui.bulkCooldownIds}
-        cooldownTarget={ui.cooldownTarget}
-        currentVersion={currentVersion}
-        detailAccount={detailAccount}
-        detailTab={detailTarget?.tab ?? "account"}
-        importOpen={ui.importOpen}
-        importPrefill={ui.importPrefill}
-        importSession={ui.importSession}
-        onCancelExport={cancelExport}
-        onChangePreference={setPreference}
-        onCheckForUpdates={handleCheckForUpdates}
-        onCloseBulkCooldown={closeBulkCooldown}
-        onCloseCooldown={closeCooldown}
-        onCloseDetail={closeDetail}
-        onCloseImport={closeImport}
-        onCloseRemove={closeRemove}
-        onCloseSettings={closeSettings}
-        onConfirmCooldownSignIn={handleConfirmCooldownSignIn}
-        onConfirmExport={handleConfirmExport}
-        onConfirmRemove={handleConfirmRemove}
-        onDetailTabChange={setDetailTab}
-        onExportMetadata={exportBackup}
-        onImportMetadata={importBackup}
-        onPatchPreferences={patchPreferences}
-        onSaveNote={handleSaveNote}
-        onSaveOverrides={setOverrides}
-        onSaveTags={handleSaveTags}
-        onStartBulkCooldown={handleStartBulkCooldown}
-        pendingExport={pendingExport}
-        preferences={preferences}
-        removeTargets={ui.removeTargets}
-        settingsOpen={ui.settingsOpen}
-        updateBusy={busy}
-      />
-    </div>
+        <ShellDialogs
+          bulkCooldownIds={ui.bulkCooldownIds}
+          cooldownTarget={ui.cooldownTarget}
+          currentVersion={currentVersion}
+          detailAccount={detailAccount}
+          detailTab={detailTarget?.tab ?? "account"}
+          importOpen={ui.importOpen}
+          importPrefill={ui.importPrefill}
+          importSession={ui.importSession}
+          onCancelExport={cancelExport}
+          onChangePreference={setPreference}
+          onCheckForUpdates={handleCheckForUpdates}
+          onCloseBulkCooldown={closeBulkCooldown}
+          onCloseCooldown={closeCooldown}
+          onCloseDetail={closeDetail}
+          onCloseImport={closeImport}
+          onCloseRemove={closeRemove}
+          onCloseSettings={closeSettings}
+          onConfirmCooldownSignIn={handleConfirmCooldownSignIn}
+          onConfirmExport={handleConfirmExport}
+          onConfirmRemove={handleConfirmRemove}
+          onDetailTabChange={setDetailTab}
+          onExportMetadata={exportBackup}
+          onImportMetadata={importBackup}
+          onPatchPreferences={patchPreferences}
+          onSaveNote={handleSaveNote}
+          onSaveOverrides={setOverrides}
+          onSaveTags={handleSaveTags}
+          onStartBulkCooldown={handleStartBulkCooldown}
+          pendingExport={pendingExport}
+          preferences={preferences}
+          removeTargets={ui.removeTargets}
+          settingsOpen={ui.settingsOpen}
+          updateBusy={busy}
+        />
+        <LoadoutDialog
+          onApply={applyLoadout}
+          onClose={closeLoadout}
+          open={loadoutTargets !== null}
+          targets={loadoutTargets ?? []}
+        />
+        <BuyDialog onClose={closeBuy} open={buyOpen} />
+      </div>
+    </Cs2MenuProvider>
   );
 }

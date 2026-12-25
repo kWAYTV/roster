@@ -3,6 +3,8 @@ import { useCallback } from "react";
 import type { AccountView } from "@/roster/account";
 import type { RosterFilter } from "@/shell/filter-accounts";
 import { ArrowRightIcon } from "@/ui/icons/arrow-right";
+import { CartIcon } from "@/ui/icons/cart";
+import { CrosshairIcon } from "@/ui/icons/crosshair";
 import { PlusIcon } from "@/ui/icons/plus";
 import { SettingsIcon } from "@/ui/icons/settings";
 import {
@@ -18,8 +20,10 @@ import {
 interface CommandPaletteProps {
   accounts: AccountView[];
   onFilter: (filter: RosterFilter) => void;
+  onOpenBuy: () => void;
   onOpenChange: (open: boolean) => void;
   onOpenImport: () => void;
+  onOpenLoadout: () => void;
   onOpenSettings: () => void;
   onSignIn: (steamid: string) => void;
   open: boolean;
@@ -44,6 +48,8 @@ export function CommandPalette({
   onOpenChange,
   onSignIn,
   onOpenImport,
+  onOpenBuy,
+  onOpenLoadout,
   onOpenSettings,
   onFilter,
 }: CommandPaletteProps) {
@@ -60,6 +66,14 @@ export function CommandPalette({
       onOpenImport();
     });
   }, [onOpenImport, run]);
+
+  const handleBuy = useCallback(() => {
+    run(onOpenBuy);
+  }, [onOpenBuy, run]);
+
+  const handleLoadout = useCallback(() => {
+    run(onOpenLoadout);
+  }, [onOpenLoadout, run]);
 
   const handleSettings = useCallback(() => {
     run(() => {
@@ -87,7 +101,7 @@ export function CommandPalette({
 
   return (
     <CommandDialog
-      description="Jump to an account, filter the list, or open import and settings."
+      description="Jump to an account, filter the list, or run an action."
       onOpenChange={onOpenChange}
       open={open}
       title="Command palette"
@@ -99,6 +113,17 @@ export function CommandPalette({
           <CommandItem onSelect={handleImport} value="import account">
             <PlusIcon size={16} />
             Import account
+          </CommandItem>
+          <CommandItem onSelect={handleBuy} value="buy accounts nfa.pub shop">
+            <CartIcon size={16} />
+            Buy accounts
+          </CommandItem>
+          <CommandItem
+            onSelect={handleLoadout}
+            value="edit cs2 loadout weapons"
+          >
+            <CrosshairIcon size={16} />
+            Edit loadout
           </CommandItem>
           <CommandItem onSelect={handleSettings} value="open settings">
             <SettingsIcon size={16} />

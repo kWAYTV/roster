@@ -8,6 +8,8 @@ export interface AccountView {
   cooldown_until: number;
   cs2_launch_options: string | null;
   display_name: string;
+  /** CS2 settings are saved on this PC and can be copied to other accounts. */
+  has_cs2_settings: boolean;
   /** Whether a decryptable JWT is present in ConnectCache. */
   has_token: boolean;
   initials: string;

@@ -1,5 +1,6 @@
 import { type MouseEvent, useCallback, useMemo } from "react";
 
+import { Cs2Submenu } from "@/cs2/cs2-menu";
 import { ArrowRightIcon } from "@/ui/icons/arrow-right";
 import { BanIcon } from "@/ui/icons/ban";
 import { ClipboardPasteIcon } from "@/ui/icons/clipboard-paste";
@@ -77,6 +78,7 @@ function SingleTargetMenu({
   streamer,
 }: Omit<AccountContextMenuProps, "targets">) {
   const steamids = useMemo(() => [account.steamid], [account.steamid]);
+  const steamTargets = useMemo(() => [account], [account]);
   const needsToken = !account.has_token || account.jwt_expires_in < 0;
   const title = streamer ? `Account ${index + 1}` : account.display_name;
 
@@ -160,6 +162,7 @@ function SingleTargetMenu({
           Sign-in overrides…
         </IconItem>
         <CooldownSubmenu actions={actions} targets={[account]} />
+        <Cs2Submenu targets={steamTargets} />
       </ContextMenuGroup>
 
       <ContextMenuSeparator />
@@ -241,6 +244,7 @@ function MultiTargetMenu({
           {anyUnpinned ? "Pin all" : "Unpin all"}
         </IconItem>
         <CooldownSubmenu actions={actions} targets={targets} />
+        <Cs2Submenu targets={targets} />
       </ContextMenuGroup>
 
       <ContextMenuSeparator />

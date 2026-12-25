@@ -9,12 +9,14 @@
 
 mod app_data;
 mod bridge;
+mod cs2_settings;
 mod export;
 mod forget;
 #[cfg(windows)]
 mod hotkey;
 mod intake;
 mod log;
+mod loadout;
 mod login;
 mod metadata;
 mod preferences;
@@ -24,13 +26,22 @@ mod protocol;
 mod reset;
 mod roster;
 mod secret;
+mod shop;
 mod status;
 mod steam_client;
+mod steam_cm;
 mod steam_config;
 mod tokens;
 mod tray;
 mod vdf;
 mod window;
+mod workshop;
+
+/// Run a helper mode instead of the app when the command line asks for one.
+pub fn run_helper() -> Option<i32> {
+    let args: Vec<String> = std::env::args().collect();
+    cs2_settings::run_if_requested(&args)
+}
 
 pub fn run() {
     let builder = tauri::Builder::default()
@@ -78,6 +89,15 @@ pub fn run() {
             bridge::intake::classify_import,
             bridge::intake::import_accounts,
             bridge::login::sign_in,
+            bridge::cs2::get_loadout,
+            bridge::cs2::save_loadout,
+            bridge::cs2::apply_loadout,
+            bridge::cs2::clear_workshop,
+            bridge::cs2::copy_cs2_settings,
+            bridge::shop::shop_storefront,
+            bridge::shop::save_shop_key,
+            bridge::shop::forget_shop_key,
+            bridge::shop::buy_accounts,
             bridge::cooldown::set_cooldown,
             bridge::cooldown::clear_cooldown,
             bridge::cooldown::set_cooldown_many,

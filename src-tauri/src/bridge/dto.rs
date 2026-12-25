@@ -30,6 +30,8 @@ pub struct AccountView {
     pub mute_notifications: Option<bool>,
     pub launch_cs2: Option<bool>,
     pub cs2_launch_options: Option<String>,
+    /// CS2 settings saved on this PC, so they can be copied to other accounts.
+    pub has_cs2_settings: bool,
 }
 
 impl AccountView {
@@ -56,6 +58,7 @@ impl AccountView {
             mute_notifications: account.metadata.mute_notifications,
             launch_cs2: account.metadata.launch_cs2,
             cs2_launch_options: account.metadata.cs2_launch_options.clone(),
+            has_cs2_settings: false,
         }
     }
 }

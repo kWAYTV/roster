@@ -67,6 +67,7 @@ fn auto_sign_in(app: &AppHandle, finished: &[String]) {
     let app = app.clone();
     std::thread::spawn(move || match crate::login::sign_in(&account, false) {
         Ok(message) => {
+            crate::bridge::cs2::copy_settings_after_sign_in(&app, &account.steamid);
             crate::log::append(&message);
             let _ = crate::tray::rebuild(&app);
             let _ = app.emit("accounts-changed", ());

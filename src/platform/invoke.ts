@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Loadout, LoadoutEditor } from "@/cs2/loadout";
 import type { Preferences } from "@/preferences/preferences";
 import type { AccountView } from "@/roster/account";
+import type { Storefront } from "@/shop/storefront";
 
 export interface ClassifyResult {
   expired: string[];
@@ -25,6 +27,10 @@ export interface TokenHealth {
 
 /// The single, typed surface for every backend command.
 export const commands = {
+  applyLoadout: (steamids: string[]) =>
+    invoke<string>("apply_loadout", { steamids }),
+  buyAccounts: (kind: string, quantity: number, orderKey: string) =>
+    invoke<string>("buy_accounts", { kind, orderKey, quantity }),
   checkTokens: () => invoke<TokenHealth[]>("check_tokens"),
   classifyImport: (payload: string) =>
     invoke<ClassifyResult>("classify_import", { payload }),
@@ -36,9 +42,15 @@ export const commands = {
   clearLogs: () => invoke<void>("clear_logs"),
   clearNotesMany: (steamids: string[]) =>
     invoke<string>("clear_notes_many", { steamids }),
+  clearWorkshop: (steamids: string[]) =>
+    invoke<string>("clear_workshop", { steamids }),
+  copyCs2Settings: (source: string, target: string) =>
+    invoke<string>("copy_cs2_settings", { source, target }),
   exportMetadata: () => invoke<string>("export_metadata"),
   exportTokenEntries: (steamids: string[]) =>
     invoke<string[]>("export_token_entries", { steamids }),
+  forgetShopKey: () => invoke<void>("forget_shop_key"),
+  getLoadout: () => invoke<LoadoutEditor>("get_loadout"),
   getLogs: () => invoke<string[]>("get_logs"),
   getPreferences: () => invoke<Preferences>("get_preferences"),
   importAccounts: (payload: string, withoutSignIn: boolean) =>
@@ -57,8 +69,10 @@ export const commands = {
     invoke<string>("remove_account", { steamid }),
   removeAccounts: (steamids: string[]) =>
     invoke<string>("remove_accounts", { steamids }),
+  saveLoadout: (loadout: Loadout) => invoke<void>("save_loadout", { loadout }),
   savePreferences: (preferences: Preferences) =>
     invoke<void>("save_preferences", { preferences }),
+  saveShopKey: (key: string) => invoke<void>("save_shop_key", { key }),
   setAccountOverrides: (steamid: string, patch: OverridePatch) =>
     invoke<string>("set_account_overrides", { patch, steamid }),
   setCooldown: (steamid: string, seconds: number) =>
@@ -73,6 +87,7 @@ export const commands = {
     invoke<string>("set_pinned_many", { pinned, steamids }),
   setTags: (steamid: string, tags: string[]) =>
     invoke<string>("set_tags", { steamid, tags }),
+  shopStorefront: () => invoke<Storefront>("shop_storefront"),
   signIn: (steamid: string, forceInvisible = false) =>
     invoke<string>("sign_in", {
       forceInvisible: forceInvisible ? true : null,

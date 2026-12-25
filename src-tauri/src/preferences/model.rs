@@ -58,6 +58,9 @@ pub struct Preferences {
     /// Steam install folder. Empty uses the registry path.
     #[serde(default)]
     pub steam_install_path: String,
+    /// SteamID whose CS2 settings are copied to every account after sign-in. Empty = off.
+    #[serde(default)]
+    pub cs2_settings_from: String,
 }
 
 impl Default for Preferences {
@@ -78,6 +81,7 @@ impl Default for Preferences {
             auto_sign_in_on_cooldown: false,
             theme: ThemePreference::Dark,
             steam_install_path: String::new(),
+            cs2_settings_from: String::new(),
         }
     }
 }

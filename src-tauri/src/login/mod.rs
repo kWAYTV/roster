@@ -9,3 +9,4 @@ mod token;
 pub use activate::{activate, SignInPrefs};
 pub use launch::relaunch;
 pub use sign_in::sign_in;
+pub use token::usable_token;

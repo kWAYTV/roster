@@ -5,8 +5,14 @@ use crate::steam_client::cache_dir;
 use crate::steam_config::connect_cache;
 
 pub fn require_usable_token(account_name: &str, steamid: &str) -> Result<(), String> {
+    usable_token(account_name, steamid).map(|_| ())
+}
+
+/// The account's refresh token: Roster's store first, then Steam's ConnectCache.
+pub fn usable_token(account_name: &str, steamid: &str) -> Result<String, String> {
     if let Some(token) = crate::tokens::token_for(steamid) {
-        return validate(&token);
+        validate(&token)?;
+        return Ok(token);
     }
 
     let cache = cache_dir()?;
@@ -19,7 +25,8 @@ pub fn require_usable_token(account_name: &str, steamid: &str) -> Result<(), Str
         let Some(token) = connect_cache::decrypt_cached(&map, name) else {
             continue;
         };
-        return validate(&token);
+        validate(&token)?;
+        return Ok(token);
     }
 
     Err("No saved login token for this account. Re-import it.".to_string())

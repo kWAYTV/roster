@@ -1,6 +1,7 @@
 //! The Tauri command boundary: thin adapters from the UI into the domains.
 
 pub mod cooldown;
+pub mod cs2;
 mod dto;
 pub mod export;
 pub mod intake;
@@ -10,6 +11,7 @@ pub mod metadata;
 pub mod preferences;
 pub mod reset;
 pub mod roster;
+pub mod shop;
 pub mod status;
 pub mod tokens;
 pub mod util;

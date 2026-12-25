@@ -13,8 +13,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/ui/primitives/dropdown-menu";
-
 import { COOLDOWN_PRESETS } from "../cooldown/cooldown";
+import { useCs2Menu } from "../cs2/cs2-menu";
 import type { AccountView } from "./account";
 
 interface SelectionMenuProps {
@@ -49,6 +49,15 @@ export function SelectionMenu({
     [selected]
   );
   const count = selected.length;
+  const cs2 = useCs2Menu();
+
+  const handleApplyLoadout = useCallback(() => {
+    cs2?.onApplyLoadout(steamids);
+  }, [cs2, steamids]);
+
+  const handleClearWorkshop = useCallback(() => {
+    cs2?.onClearWorkshop(steamids);
+  }, [cs2, steamids]);
 
   const handlePresetClick = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
@@ -133,6 +142,19 @@ export function SelectionMenu({
             </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        {cs2 ? (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>CS2</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-auto min-w-52">
+              <DropdownMenuItem onClick={handleApplyLoadout}>
+                Apply loadout…
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleClearWorkshop}>
+                Clear Workshop subscriptions
+              </DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        ) : null}
         <DropdownMenuItem onClick={pinAll}>Pin</DropdownMenuItem>
         <DropdownMenuItem onClick={unpinAll}>Unpin</DropdownMenuItem>
         <DropdownMenuItem onClick={handleClearNotes}>

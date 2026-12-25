@@ -58,6 +58,7 @@ fn sign_in(app: &AppHandle, steamid: &str) {
         };
         match crate::login::sign_in(&account, false) {
             Ok(message) => {
+                crate::bridge::cs2::copy_settings_after_sign_in(&app, &account.steamid);
                 crate::log::append(&message);
                 let _ = crate::tray::rebuild(&app);
                 let _ = app.emit("accounts-changed", ());
@@ -96,6 +97,7 @@ pub fn sign_in_last_used(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || match crate::login::sign_in(&account, false) {
         Ok(message) => {
+            crate::bridge::cs2::copy_settings_after_sign_in(&app, &account.steamid);
             crate::log::append(&message);
             let _ = crate::tray::rebuild(&app);
             let _ = app.emit("accounts-changed", ());

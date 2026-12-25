@@ -26,10 +26,15 @@ crc32fast = "1.5"
 arboard = "3"
 winreg = "0.56"
 ureq = "3"
+tungstenite = { version = "0.30", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
+flate2 = "1"
+sha1_smol = "1"
+uuid = { version = "1", features = ["v4"] }
 windows-sys = { version = "0.59", features = [
   "Win32_Foundation",
   "Win32_Security",
   "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_LibraryLoader",
   "Win32_System_Threading",
 ] }
 

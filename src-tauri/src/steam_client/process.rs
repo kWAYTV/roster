@@ -87,6 +87,10 @@ pub fn is_running() -> bool {
     image_running(CLIENT_NAME)
 }
 
+pub fn is_cs2_running() -> bool {
+    image_running("cs2.exe")
+}
+
 pub fn launch(install: &Path, minimized: bool) -> Result<(), String> {
     spawn_steam(install, minimized, &[])
 }

@@ -27,6 +27,8 @@ export interface Preferences {
   auto_sign_in_on_cooldown: boolean;
   cancel_downloads_on_login: boolean;
   cs2_launch_options: string;
+  /** SteamID whose CS2 settings are copied after each sign-in; empty = off. */
+  cs2_settings_from: string;
   hide_from_capture: boolean;
   import_without_sign_in: ImportWithoutSignIn;
   launch_cs2_on_login: boolean;
@@ -47,6 +49,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   auto_sign_in_on_cooldown: false,
   cancel_downloads_on_login: false,
   cs2_launch_options: "",
+  cs2_settings_from: "",
   hide_from_capture: true,
   import_without_sign_in: "off",
   launch_cs2_on_login: false,

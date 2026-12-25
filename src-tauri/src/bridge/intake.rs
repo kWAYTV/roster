@@ -34,7 +34,24 @@ pub async fn import_accounts(
     without_sign_in: bool,
 ) -> Result<String, String> {
     run_blocking(move || {
-        after_account_change(&app, crate::intake::import_text(&payload, without_sign_in))
+        let result =
+            after_account_change(&app, crate::intake::import_text(&payload, without_sign_in));
+        if result.is_ok() && !without_sign_in {
+            if let Some(steamid) = signed_in_steamid() {
+                super::cs2::copy_settings_after_sign_in(&app, &steamid);
+            }
+        }
+        result
     })
     .await
+}
+
+/// The roster account Steam will sign in to next.
+fn signed_in_steamid() -> Option<String> {
+    let name = crate::steam_client::autologin_user()?;
+    crate::roster::list()
+        .ok()?
+        .into_iter()
+        .find(|account| account.account_name.eq_ignore_ascii_case(&name))
+        .map(|account| account.steamid)
 }

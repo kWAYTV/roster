@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 
+import { Cs2SettingsSource } from "@/cs2/settings-source";
 import { notify } from "@/feedback/status";
 import { pickDirectory } from "@/platform/files";
 import {
@@ -125,7 +126,7 @@ export function SettingsSignIn({
           )}
         >
           <SelectTrigger
-            className="w-24"
+            className="w-32"
             id={IMPORT_WITHOUT_SIGN_IN_ID}
             size="sm"
           >
@@ -140,6 +141,10 @@ export function SettingsSignIn({
           </SelectContent>
         </Select>
       </div>
+      <Cs2SettingsSource
+        onPatch={onPatch}
+        value={preferences.cs2_settings_from}
+      />
       {preferences.launch_cs2_on_login ? (
         <label
           className="flex flex-col gap-1.5 border-border/80 border-t pt-2.5"

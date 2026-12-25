@@ -5,6 +5,7 @@ import {
   useCallback,
 } from "react";
 
+import { CartIcon } from "@/ui/icons/cart";
 import { PlusIcon } from "@/ui/icons/plus";
 import { SearchIcon } from "@/ui/icons/search";
 import { SettingsIcon } from "@/ui/icons/settings";
@@ -24,6 +25,7 @@ interface ToolbarProps {
   onCloseSearch: () => void;
   onFilter: (filter: RosterFilter) => void;
   onInvertSelection: () => void;
+  onOpenBuy: () => void;
   onOpenImport: () => void;
   onOpenSearch: () => void;
   onOpenSettings: () => void;
@@ -54,6 +56,7 @@ export function Toolbar({
   onCloseSearch,
   onSearchBlur,
   onOpenImport,
+  onOpenBuy,
   onOpenSettings,
   onFilter,
   onSort,
@@ -127,6 +130,13 @@ export function Toolbar({
           icon={<PlusIcon />}
           label="Import accounts"
           onClick={handleOpenImport}
+          size="icon-sm"
+          variant="ghost"
+        />
+        <IconAction
+          icon={<CartIcon />}
+          label="Buy accounts"
+          onClick={onOpenBuy}
           size="icon-sm"
           variant="ghost"
         />
