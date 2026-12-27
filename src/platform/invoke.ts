@@ -44,6 +44,8 @@ export interface TokenHealth {
 
 /// The single, typed surface for every backend command.
 export const commands = {
+  banFromCs2: (steamids: string[]) =>
+    invoke<string>("ban_from_cs2", { steamids }),
   buyAccounts: (kind: string, quantity: number, orderKey: string) =>
     invoke<string>("buy_accounts", { kind, orderKey, quantity }),
   checkTokens: () => invoke<TokenHealth[]>("check_tokens"),

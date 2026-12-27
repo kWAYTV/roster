@@ -2,7 +2,7 @@
 //! accounts without opening the game.
 
 mod catalog;
-mod coordinator;
+pub(crate) mod coordinator;
 mod equip;
 mod inventory;
 mod preset;

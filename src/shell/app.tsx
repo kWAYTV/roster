@@ -70,7 +70,7 @@ export function App() {
     cancelExport,
   } = useExport(!streamer);
   const { busy, currentVersion, checkForUpdate } = useUpdater();
-  const { applyLoadout, copySettings, setUp } = useCs2();
+  const { applyLoadout, banFromCs2, copySettings, setUp } = useCs2();
   const {
     selectedIds,
     selectAccount,
@@ -100,6 +100,7 @@ export function App() {
 
   const [pageId, setPageId] = useState<string | null>(null);
   const [setupTargets, setSetupTargets] = useState<string[]>([]);
+  const [banTargets, setBanTargets] = useState<AccountView[]>([]);
   const [loadoutOpen, setLoadoutOpen] = useState(false);
   const [buyOpen, setBuyOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
@@ -227,6 +228,7 @@ export function App() {
 
   const actions = useMemo<AccountRowActions>(
     () => ({
+      onBanFromCs2: setBanTargets,
       onClearCooldown: clearMany,
       onCooldown: startMany,
       onCopyExport: copyExport,
@@ -310,6 +312,12 @@ export function App() {
     }
     clearSelection();
   }, [ui.removeTargets, remove, removeMany, clearSelection]);
+
+  const closeBan = useCallback(() => setBanTargets([]), []);
+  const handleConfirmBan = useCallback(() => {
+    banFromCs2(banTargets.map((account) => account.steamid));
+    clearSelection();
+  }, [banFromCs2, banTargets, clearSelection]);
 
   const handleStartBulkCooldown = useCallback(
     (seconds: number) => {
@@ -468,16 +476,19 @@ export function App() {
           streamer={streamer}
         />
         <ShellDialogs
+          banTargets={banTargets}
           bulkCooldownIds={ui.bulkCooldownIds}
           cooldownTarget={ui.cooldownTarget}
           importOpen={ui.importOpen}
           importPrefill={ui.importPrefill}
           importSession={ui.importSession}
           onCancelExport={cancelExport}
+          onCloseBan={closeBan}
           onCloseBulkCooldown={closeBulkCooldown}
           onCloseCooldown={closeCooldown}
           onCloseImport={closeImport}
           onCloseRemove={closeRemove}
+          onConfirmBan={handleConfirmBan}
           onConfirmCooldownSignIn={handleConfirmCooldownSignIn}
           onConfirmExport={handleConfirmExport}
           onConfirmRemove={handleConfirmRemove}

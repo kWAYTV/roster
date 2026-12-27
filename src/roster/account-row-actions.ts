@@ -3,6 +3,7 @@ import type { AccountView } from "./account";
 /// Every callback a row, its menu or the account page can fire. The shell
 /// builds this once (memoized) so rows can be `memo`'d.
 export interface AccountRowActions {
+  onBanFromCs2: (accounts: AccountView[]) => void;
   onClearCooldown: (steamids: string[]) => void;
   onCooldown: (steamids: string[], seconds: number) => void;
   onCopyExport: (steamids: string[]) => void;

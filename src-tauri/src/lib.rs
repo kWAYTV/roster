@@ -26,6 +26,7 @@ mod protocol;
 mod reset;
 mod roster;
 mod secret;
+mod self_ban;
 mod setup;
 mod shop;
 mod status;
@@ -92,6 +93,7 @@ pub fn run() {
             bridge::cs2::save_loadout,
             bridge::cs2::set_up_accounts,
             bridge::cs2::copy_cs2_settings,
+            bridge::cs2::ban_from_cs2,
             bridge::shop::shop_storefront,
             bridge::shop::save_shop_key,
             bridge::shop::forget_shop_key,
