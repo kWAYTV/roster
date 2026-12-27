@@ -25,8 +25,8 @@ export function ClipboardImportButton({
   const run = useCallback(
     (payload: string, withoutSignIn: boolean) => {
       importText(payload, withoutSignIn)
-        .then((ok) => {
-          if (ok) {
+        .then((steamids) => {
+          if (steamids) {
             dismissClipboardToken(payload);
           }
         })

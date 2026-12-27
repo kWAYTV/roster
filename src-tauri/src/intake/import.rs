@@ -8,11 +8,19 @@ use crate::preferences;
 use crate::steam_client::{cache_dir, install_dir, stop, while_stopped};
 use crate::steam_config::{config_vdf, connect_cache, loginusers};
 
+/// What an import stored.
+#[derive(Debug, serde::Serialize)]
+pub struct Imported {
+    pub message: String,
+    /// Every account stored, in import order.
+    pub steamids: Vec<String>,
+}
+
 /// Import accounts from `text`.
 ///
 /// Default: stop Steam, store entries, sign into the last one, relaunch.
 /// With `without_sign_in`: stop only if running, store, restore Steam afterward.
-pub fn import_text(text: &str, without_sign_in: bool) -> Result<String, String> {
+pub fn import_text(text: &str, without_sign_in: bool) -> Result<Imported, String> {
     let entries = batch::split(text);
     if entries.is_empty() {
         return Err("Nothing to import".to_string());
@@ -29,11 +37,14 @@ pub fn import_text(text: &str, without_sign_in: bool) -> Result<String, String> 
     if without_sign_in {
         return while_stopped(&install, prefs.launch_steam_minimized, || {
             let outcome = store_entries(&entries, &install, &cache, &loginusers_path)?;
-            Ok(summary_store_only(
-                outcome.stored,
-                &outcome.username,
-                &outcome.failures,
-            ))
+            Ok(Imported {
+                message: summary_store_only(
+                    outcome.steamids.len(),
+                    &outcome.username,
+                    &outcome.failures,
+                ),
+                steamids: outcome.steamids,
+            })
         });
     }
 
@@ -51,13 +62,16 @@ pub fn import_text(text: &str, without_sign_in: bool) -> Result<String, String> 
         return Err(format!("Stored {username}. {error}"));
     }
     crate::metadata::mark_used(&outcome.steamid);
-    Ok(summary(outcome.stored, &username, &outcome.failures))
+    Ok(Imported {
+        message: summary(outcome.steamids.len(), &username, &outcome.failures),
+        steamids: outcome.steamids,
+    })
 }
 
 struct StoreOutcome {
-    stored: usize,
     username: String,
     steamid: String,
+    steamids: Vec<String>,
     failures: Vec<String>,
 }
 
@@ -67,14 +81,14 @@ fn store_entries(
     cache: &Path,
     loginusers_path: &Path,
 ) -> Result<StoreOutcome, String> {
-    let mut stored = 0usize;
+    let mut steamids = Vec::new();
     let mut failures: Vec<String> = Vec::new();
     let mut last: Option<(String, String)> = None;
 
     for (index, entry) in entries.iter().enumerate() {
         match store_entry(entry, install, cache, loginusers_path) {
             Ok(account) => {
-                stored += 1;
+                steamids.push(account.1.clone());
                 last = Some(account);
             }
             Err(error) => failures.push(format!("#{}: {error}", index + 1)),
@@ -86,9 +100,9 @@ fn store_entries(
     };
 
     Ok(StoreOutcome {
-        stored,
         username,
         steamid,
+        steamids,
         failures,
     })
 }

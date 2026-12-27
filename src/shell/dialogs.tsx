@@ -28,6 +28,7 @@ interface ShellDialogsProps {
   onConfirmCooldownSignIn: () => void;
   onConfirmExport: () => void;
   onConfirmRemove: () => void;
+  onSetUp: (steamids: string[]) => void;
   onStartBulkCooldown: (seconds: number) => void;
   pendingExport: PendingExport;
   preferences: Preferences;
@@ -46,6 +47,7 @@ export function ShellDialogs({
   pendingExport,
   onCloseImport,
   onConfirmRemove,
+  onSetUp,
   onCloseRemove,
   onConfirmBan,
   onCloseBan,
@@ -66,6 +68,7 @@ export function ShellDialogs({
         importWithoutSignIn={preferences.import_without_sign_in}
         key={importSession || "import"}
         onClose={onCloseImport}
+        onSetUp={onSetUp}
         open={importOpen}
         prefill={importPrefill}
       />

@@ -1,7 +1,8 @@
 use serde::Serialize;
 use tauri::AppHandle;
 
-use super::{after_account_change, run_blocking};
+use super::run_blocking;
+use crate::intake::Imported;
 use crate::shop::{self, Product};
 
 const MAX_QUANTITY: u32 = 10;
@@ -59,7 +60,7 @@ pub async fn buy_accounts(
     kind: String,
     quantity: u32,
     order_key: String,
-) -> Result<String, String> {
+) -> Result<Imported, String> {
     run_blocking(move || {
         if !(1..=MAX_QUANTITY).contains(&quantity) {
             return Err(format!(
@@ -83,19 +84,13 @@ pub async fn buy_accounts(
         // Keep a copy on disk first, so a failed import never loses a paid account.
         let receipt = save_receipt(&order.id, &order.accounts);
         let count = order.accounts.len();
-        let imported = after_account_change(
-            &app,
-            crate::intake::import_text(&order.accounts.join("\n"), true),
-        );
+        let imported =
+            super::intake::import_and_refresh(&app, &order.accounts.join("\n"), true);
         match imported {
-            Ok(_) if count == 1 => Ok(format!(
-                "Bought 1 account for {}",
-                euros(order.charged_cents)
-            )),
-            Ok(_) => Ok(format!(
-                "Bought {count} accounts for {}",
-                euros(order.charged_cents)
-            )),
+            Ok(imported) => Ok(Imported {
+                message: bought(count, order.charged_cents),
+                steamids: imported.steamids,
+            }),
             Err(error) => Err(match receipt {
                 Ok(path) => format!(
                     "Bought {count}, but the import failed: {error}. The accounts are saved in {}",
@@ -106,6 +101,13 @@ pub async fn buy_accounts(
         }
     })
     .await
+}
+
+fn bought(count: usize, charged_cents: u64) -> String {
+    match count {
+        1 => format!("Bought 1 account for {}", euros(charged_cents)),
+        _ => format!("Bought {count} accounts for {}", euros(charged_cents)),
+    }
 }
 
 fn save_receipt(order: &str, lines: &[String]) -> std::io::Result<std::path::PathBuf> {

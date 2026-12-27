@@ -42,12 +42,18 @@ export interface TokenHealth {
   steamid: string;
 }
 
+/// What an import or purchase stored.
+export interface Imported {
+  message: string;
+  steamids: string[];
+}
+
 /// The single, typed surface for every backend command.
 export const commands = {
   banFromCs2: (steamids: string[]) =>
     invoke<string>("ban_from_cs2", { steamids }),
   buyAccounts: (kind: string, quantity: number, orderKey: string) =>
-    invoke<string>("buy_accounts", { kind, orderKey, quantity }),
+    invoke<Imported>("buy_accounts", { kind, orderKey, quantity }),
   checkTokens: () => invoke<TokenHealth[]>("check_tokens"),
   classifyImport: (payload: string) =>
     invoke<ClassifyResult>("classify_import", { payload }),
@@ -69,7 +75,7 @@ export const commands = {
   getLogs: () => invoke<string[]>("get_logs"),
   getPreferences: () => invoke<Preferences>("get_preferences"),
   importAccounts: (payload: string, withoutSignIn: boolean) =>
-    invoke<string>("import_accounts", { payload, withoutSignIn }),
+    invoke<Imported>("import_accounts", { payload, withoutSignIn }),
   importMetadata: (payload: string) =>
     invoke<string>("import_metadata", { payload }),
   isSteamRunning: () => invoke<boolean>("is_steam_running"),

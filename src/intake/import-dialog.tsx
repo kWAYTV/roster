@@ -11,6 +11,7 @@ import { ImportSignInAsk } from "@/intake/import-sign-in-ask";
 import { useClassifyImport } from "@/intake/use-classify-import";
 import { useImport } from "@/intake/use-intake";
 import type { ImportWithoutSignIn } from "@/preferences/preferences";
+import { SetUpAfterToggle, useSetUpAfter } from "@/setup/set-up-after-toggle";
 import { ClipboardPasteIcon } from "@/ui/icons/clipboard-paste";
 import { PlusIcon } from "@/ui/icons/plus";
 import { Button } from "@/ui/primitives/button";
@@ -28,6 +29,8 @@ import { SpinningLoader } from "@/ui/widgets/spinning-loader";
 interface ImportDialogProps {
   importWithoutSignIn: ImportWithoutSignIn;
   onClose: () => void;
+  /** Open Set up for the accounts just imported. */
+  onSetUp: (steamids: string[]) => void;
   open: boolean;
   /** Text to preload when the dialog opens (e.g. clipboard from the tray). */
   prefill?: string;
@@ -39,8 +42,10 @@ export function ImportDialog({
   prefill,
   importWithoutSignIn,
   onClose,
+  onSetUp,
 }: ImportDialogProps) {
   const { importText, paste, busy } = useImport();
+  const { setUpAfter, setSetUpAfter } = useSetUpAfter();
   const [draft, setDraft] = useState(() => seedText(prefill));
   const [dragging, setDragging] = useState(false);
   const [pendingAsk, setPendingAsk] = useState<string | null>(null);
@@ -52,11 +57,16 @@ export function ImportDialog({
 
   const runImport = useCallback(
     async (payload: string, withoutSignIn: boolean) => {
-      if (await importText(payload, withoutSignIn)) {
-        onClose();
+      const steamids = await importText(payload, withoutSignIn);
+      if (!steamids) {
+        return;
+      }
+      onClose();
+      if (setUpAfter && steamids.length > 0) {
+        onSetUp(steamids);
       }
     },
-    [importText, onClose]
+    [importText, onClose, onSetUp, setUpAfter]
   );
 
   const submit = useCallback(
@@ -229,6 +239,13 @@ export function ImportDialog({
               onClear={clearDraft}
               onSubmit={submitDraft}
               value={draft}
+            />
+            <SetUpAfterToggle
+              checked={setUpAfter}
+              disabled={busy}
+              id="import-set-up-after"
+              label="Set up after import"
+              onChange={setSetUpAfter}
             />
           </DialogBody>
 

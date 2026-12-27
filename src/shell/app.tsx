@@ -492,6 +492,7 @@ export function App() {
           onConfirmCooldownSignIn={handleConfirmCooldownSignIn}
           onConfirmExport={handleConfirmExport}
           onConfirmRemove={handleConfirmRemove}
+          onSetUp={setSetupTargets}
           onStartBulkCooldown={handleStartBulkCooldown}
           pendingExport={pendingExport}
           preferences={preferences}
@@ -503,7 +504,11 @@ export function App() {
           open={loadoutOpen}
           targets={[]}
         />
-        <BuyDialog onClose={closeBuy} open={buyOpen} />
+        <BuyDialog
+          onClose={closeBuy}
+          onSetUp={setSetupTargets}
+          open={buyOpen}
+        />
         <SetupDialog
           onClose={closeSetup}
           onEditLoadout={openLoadout}

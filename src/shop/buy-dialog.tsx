@@ -9,6 +9,7 @@ import {
 
 import { notify } from "@/feedback/status";
 import { commands } from "@/platform/invoke";
+import { SetUpAfterToggle, useSetUpAfter } from "@/setup/set-up-after-toggle";
 import { Button } from "@/ui/primitives/button";
 import { cn } from "@/ui/primitives/cn";
 import {
@@ -34,6 +35,8 @@ const KEYS_PAGE = "https://www.nfa.pub/dashboard";
 
 interface BuyDialogProps {
   onClose: () => void;
+  /** Open Set up for the accounts just bought. */
+  onSetUp: (steamids: string[]) => void;
   open: boolean;
 }
 
@@ -42,7 +45,7 @@ type View =
   | { kind: "key" }
   | { kind: "store"; store: Storefront };
 
-export function BuyDialog({ open, onClose }: BuyDialogProps) {
+export function BuyDialog({ open, onClose, onSetUp }: BuyDialogProps) {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
 
@@ -72,6 +75,16 @@ export function BuyDialog({ open, onClose }: BuyDialogProps) {
     [busy, onClose]
   );
 
+  const finish = useCallback(
+    (steamids: string[]) => {
+      onClose();
+      if (steamids.length > 0) {
+        onSetUp(steamids);
+      }
+    },
+    [onClose, onSetUp]
+  );
+
   const forgetKey = useCallback(async () => {
     await commands.forgetShopKey().catch(() => undefined);
     setView({ kind: "key" });
@@ -90,6 +103,7 @@ export function BuyDialog({ open, onClose }: BuyDialogProps) {
         {view.kind === "store" ? (
           <StoreForm
             busy={busy}
+            onBought={finish}
             onBusy={setBusy}
             onCancel={onClose}
             onChangeKey={forgetKey}
@@ -205,11 +219,14 @@ function StoreForm({
   store,
   busy,
   onBusy,
+  onBought,
   onCancel,
   onChangeKey,
   onDone,
 }: {
   busy: boolean;
+  /** Called with the accounts bought when Set up should follow. */
+  onBought: (steamids: string[]) => void;
   onBusy: (busy: boolean) => void;
   onCancel: () => void;
   onChangeKey: () => void;
@@ -218,6 +235,7 @@ function StoreForm({
 }) {
   const [kind, setKind] = useState(store.products[0]?.kind ?? "");
   const [quantity, setQuantity] = useState(1);
+  const { setUpAfter, setSetUpAfter } = useSetUpAfter();
   // One key per order: retrying the same order after a failure never charges twice.
   const orderKey = useRef<string | null>(null);
 
@@ -250,20 +268,24 @@ function StoreForm({
     onBusy(true);
     notify("Buying accounts…");
     try {
-      const message = await commands.buyAccounts(
+      const bought = await commands.buyAccounts(
         product.kind,
         quantity,
         orderKey.current
       );
       orderKey.current = null;
-      notify(message);
+      notify(bought.message);
       onBusy(false);
-      onDone();
+      if (setUpAfter) {
+        onBought(bought.steamids);
+      } else {
+        onDone();
+      }
     } catch (cause) {
       notify(String(cause), "error");
       onBusy(false);
     }
-  }, [onBusy, onDone, product, quantity]);
+  }, [onBought, onBusy, onDone, product, quantity, setUpAfter]);
 
   if (store.products.length === 0) {
     return (
@@ -318,6 +340,13 @@ function StoreForm({
             value={quantity}
           />
         </div>
+        <SetUpAfterToggle
+          checked={setUpAfter}
+          disabled={busy}
+          id="shop-set-up-after"
+          label="Set up after buying"
+          onChange={setSetUpAfter}
+        />
       </DialogBody>
       <DialogFooter>
         <Button
