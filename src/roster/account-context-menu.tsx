@@ -88,10 +88,6 @@ export function AccountContextMenu({
     () => actions.onOpenProfile(account.steamid),
     [actions, account.steamid]
   );
-  const banFromCs2 = useCallback(
-    () => actions.onBanFromCs2(targets),
-    [actions, targets]
-  );
   const remove = useCallback(
     () => actions.onRemove(targets),
     [actions, targets]
@@ -170,9 +166,6 @@ export function AccountContextMenu({
         </ContextMenuItem>
       )}
       <ContextMenuSeparator />
-      <ContextMenuItem onClick={banFromCs2} variant="destructive">
-        {many ? `Ban ${targets.length} accounts from CS2…` : "Ban from CS2…"}
-      </ContextMenuItem>
       <ContextMenuItem onClick={remove} variant="destructive">
         {many ? `Remove ${targets.length} accounts` : "Remove"}
         <ContextMenuShortcut>Del</ContextMenuShortcut>

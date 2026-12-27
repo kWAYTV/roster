@@ -38,10 +38,5 @@ export function useCs2() {
     return report(commands.copyCs2Settings(source, target));
   }, []);
 
-  const banFromCs2 = useCallback((steamids: string[]) => {
-    notify("Sending CS2 ban…");
-    return report(commands.banFromCs2(steamids));
-  }, []);
-
-  return { applyLoadout, banFromCs2, clearWorkshop, copySettings, setUp };
+  return { applyLoadout, clearWorkshop, copySettings, setUp };
 }

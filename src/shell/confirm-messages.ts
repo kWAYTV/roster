@@ -15,17 +15,6 @@ export function removeMessage(
   return `Remove ${name}? Steam will close.`;
 }
 
-export function banMessage(accounts: AccountView[], streamer: boolean): string {
-  if (!accounts.length) {
-    return "";
-  }
-  let who = streamer ? "this account" : accounts[0].display_name;
-  if (accounts.length > 1) {
-    who = `${accounts.length} accounts`;
-  }
-  return `Permanently ban ${who} from CS2? The ban lands in about 30 minutes, locks CS2 items and can't be undone.`;
-}
-
 export function cooldownMessage(
   account: AccountView | null,
   streamer: boolean

@@ -5,26 +5,19 @@ import { ConfirmDialog } from "@/feedback/confirm-dialog";
 import { ImportDialog } from "@/intake/import-dialog";
 import type { Preferences } from "@/preferences/preferences";
 import type { AccountView } from "@/roster/account";
-import {
-  banMessage,
-  cooldownMessage,
-  removeMessage,
-} from "@/shell/confirm-messages";
+import { cooldownMessage, removeMessage } from "@/shell/confirm-messages";
 
 interface ShellDialogsProps {
-  banTargets: AccountView[];
   bulkCooldownIds: string[];
   cooldownTarget: AccountView | null;
   importOpen: boolean;
   importPrefill: string;
   importSession: number;
   onCancelExport: () => void;
-  onCloseBan: () => void;
   onCloseBulkCooldown: () => void;
   onCloseCooldown: () => void;
   onCloseImport: () => void;
   onCloseRemove: () => void;
-  onConfirmBan: () => void;
   onConfirmCooldownSignIn: () => void;
   onConfirmExport: () => void;
   onConfirmRemove: () => void;
@@ -41,7 +34,6 @@ export function ShellDialogs({
   importSession,
   preferences,
   removeTargets,
-  banTargets,
   cooldownTarget,
   bulkCooldownIds,
   pendingExport,
@@ -49,8 +41,6 @@ export function ShellDialogs({
   onConfirmRemove,
   onSetUp,
   onCloseRemove,
-  onConfirmBan,
-  onCloseBan,
   onConfirmCooldownSignIn,
   onCloseCooldown,
   onStartBulkCooldown,
@@ -86,15 +76,6 @@ export function ShellDialogs({
         onConfirm={onConfirmRemove}
         open={removeTargets.length > 0}
         title={removeTargets.length > 1 ? "Remove accounts" : "Remove account"}
-      />
-      <ConfirmDialog
-        confirmLabel="Ban permanently"
-        danger
-        message={banMessage(banTargets, preferences.streamer_mode)}
-        onClose={onCloseBan}
-        onConfirm={onConfirmBan}
-        open={banTargets.length > 0}
-        title="Ban from CS2"
       />
       <ConfirmDialog
         confirmLabel="Sign in anyway"

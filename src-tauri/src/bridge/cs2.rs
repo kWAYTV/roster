@@ -63,21 +63,6 @@ pub async fn set_up_accounts(
     .await
 }
 
-/// Permanently ban each account from CS2. Steam applies it about 30 minutes later.
-#[tauri::command]
-pub async fn ban_from_cs2(app: AppHandle, steamids: Vec<String>) -> Result<String, String> {
-    run_blocking(move || {
-        each_account(&app, &steamids, ("CS2 ban", "CS2 ban sent"), |account| {
-            refuse_if_playing(account)?;
-            let token = token_for(account)?;
-            crate::self_ban::ban(&account.steamid, &token)?;
-            crate::log::append(format!("CS2 ban sent for {}", account.display_name()));
-            Ok(())
-        })
-    })
-    .await
-}
-
 /// Copy `source`'s CS2 settings to `target`, which must be signed in to Steam now.
 #[tauri::command]
 pub async fn copy_cs2_settings(source: String, target: String) -> Result<String, String> {
