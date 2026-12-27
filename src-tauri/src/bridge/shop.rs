@@ -84,8 +84,7 @@ pub async fn buy_accounts(
         // Keep a copy on disk first, so a failed import never loses a paid account.
         let receipt = save_receipt(&order.id, &order.accounts);
         let count = order.accounts.len();
-        let imported =
-            super::intake::import_and_refresh(&app, &order.accounts.join("\n"), true);
+        let imported = super::intake::import_and_refresh(&app, &order.accounts.join("\n"), true);
         match imported {
             Ok(imported) => Ok(Imported {
                 message: bought(count, order.charged_cents),
